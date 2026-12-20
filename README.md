@@ -9,6 +9,8 @@
   <img alt="Herdr mod" src="https://img.shields.io/badge/Herdr-mod-5aa9f5">
 </p>
 
+![Herdr Explorer: Cmd+click an image path in the terminal and it pops up right there](preview.png)
+
 ## Features
 
 - **Cmd+click to preview:** click an image path in any terminal, even a remote one, and it pops up right there. PDF, Markdown and HTML open in the panel.

@@ -5,7 +5,7 @@
 # window takes on launch is macOS's own. Needs: macOS, Herdr.app, Microsoft Edge, node, zip, sips. Usage: scripts/screenshots/shoot.sh
 # CROP_ONLY=1 skips the instance and re-crops and renders from the raw shots in tmp/shots-raw.
 # Usage: shoot.sh [card ...]   (preview formats browse editors extract edit-terminal pdf-fullscreen settings show-as-root select
-#                              goto machine folder-actions transfers hero; none = all)
+#                              goto machine folder-actions transfers hero showcase; none = all)
 # machine, folder-actions, transfers and hero need DEMO_MACHINE=<ssh target> (a Linux or macOS host you reach with ssh): it shows as "devbox",
 # with the demo project in /tmp/acme-app there (see demo-instance.sh machine). Without it, both cards are skipped.
 # The crop boxes below are raw pixels of the default window (1280 x 820 points at 2x, panel 446 points wide, app zoom 1).
@@ -74,6 +74,21 @@ sleep 5
 herdr-app do layout.show '{"id":"panel"}' > /dev/null
 sleep 4
 [ -d "$HERDR_APP_HOME/explorer/requests" ] || { echo "the panel did not start" >&2; exit 1; }
+
+# showcase (preview.png, the README hero): the terminal printed an image path, the image window a Cmd-click on it opens floats
+# over the terminal, and the panel shows the file in assets.
+if w showcase; then
+  settled
+  cmd '"op":"expand","paths":["assets"]' 2
+  cmd '"op":"row","path":"assets/hero.png"' 1
+  T=$(hc ls --json | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>process.stdout.write(String(JSON.parse(s).terminals?.[0]?.address??"")))')
+  [ -n "$T" ] || { echo "no demo terminal" >&2; exit 1; }
+  hc send "$T" "clear" > /dev/null; sleep 1; hc send "$T" "npm run og-image" > /dev/null; sleep 4
+  # at scale 0.8 (one − step) the window leaves the tree readable
+  cmd '"op":"imagewin","root":"'"$DEMO"'/assets","file":"hero.png",'"$(at 236 262)"',"width":544,"height":362,"scale":0.8' 8
+  shot showcase
+  closeall
+fi
 
 # Files in the panel (preview.png, formats.png). At app zoom 2 the web views (Markdown, Mermaid, PDF, HTML) draw at the wrong scale.
 if { w preview || w formats; } && [ "$Z" = 2 ]; then echo "preview, formats: skipped (the file views draw at the wrong scale at app zoom 2; shoot them on a Retina display)" >&2; fi
@@ -240,5 +255,9 @@ fi
 if w transfers && [ -f "$RAW/transfers-tree.png" ]; then
   panel transfers-tree transfers-tree; box transfers-dialog 580 840 880 480 transfers-dialog
   "$R" "$C/transfers.html" "$ROOT/screenshots/transfers.png" 880 792 > /dev/null
+fi
+if w showcase && [ -f "$RAW/showcase.png" ]; then
+  cp "$RAW/showcase.png" "$C/showcase-window.png"
+  "$R" "$C/showcase.html" "$ROOT/preview.png" 1200 900 > /dev/null
 fi
 echo "rendered into screenshots/. Look at every image before you commit it: no user name, no path outside ~/acme-app."

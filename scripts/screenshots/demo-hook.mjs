@@ -80,6 +80,11 @@ const hook = `
       openOverlay({ mod: "explorer", props: { view: "conflict" }, kind: "dialog", modal: true, width: 440, height: 240 });
     }
     else if (c.op === "back") { this.show(null, cx); cx.notify(); }
+    else if (c.op === "imagewin") {
+      // The image window a Cmd-click on an image path opens (link.js), at a fixed place; it fits the image once loaded.
+      openOverlay({ mod: "explorer", kind: "window", key: "explorer-image", at: { x: c.x, y: c.y }, width: c.width ?? 560, height: c.height ?? 440,
+        props: { view: "file", machine: null, root: c.root, path: c.file, mode: "preview", link: true, ...(c.scale ? { fitted: true, scale: c.scale } : {}) } });
+    }
     else if (c.op === "close") { if (DEMO_LAST) { try { closeOverlay(DEMO_LAST); } catch {} } DEMO_LAST = null; }
     else if (c.op === "settings") { this.demoSettings = { demoFrom: c.from ?? 0 }; await this.openSettings(); }
     else if (c.op === "full") { this.demoFull = { demoSpread: true, demoZoom: c.zoom }; await this.openFull(cx); }
