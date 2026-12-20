@@ -219,7 +219,8 @@ Archives (`zip`, `gz`, `tgz`, `bz2`, `xz`, `zst`, `7z`, `rar`, `tar`) and Office
 
 Needs Herdr app 0.1.17 or later (terminal link handlers). Older versions ignore it.
 
-- Cmd+click (Ctrl+click on other systems) on a path to an image, PDF, Markdown or HTML file in a terminal shows it in the Herdr Explorer panel instead of the system app. The panel opens if it is hidden.
+- Cmd+click (Ctrl+click on other systems) on a path to an image in a terminal shows it in a popup at the pointer, over the terminal. Esc or a click beside it closes it. This works without the panel too.
+- Cmd+click on a PDF, Markdown or HTML file shows it in the Herdr Explorer panel instead of the system app. The panel opens if it is hidden.
 - A Cmd+click on a terminal link always opens the file in the upper tree, also when the lower tree is shown.
 - Paths a coding agent prints work as they are: absolute, relative to the terminal's folder, `~/…`, `file://` links, and with a `:line:column` suffix.
 - It works for terminals on your machines too: the file opens from that machine, where the system app could not reach it.

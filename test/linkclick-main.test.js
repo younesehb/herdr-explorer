@@ -35,7 +35,7 @@ register("data:text/javascript," + encodeURIComponent(hooks));
 const Explorer = (await import("../mods/explorer/main.js")).default;
 const { handleLink } = await import("../mods/explorer/link.js");
 
-const DISK = { "/": ["home/", "tmp/"], "/home/u": ["one/"], "/home/u/one": ["shots/", "a.md"], "/home/u/one/shots": ["x.png"], "/tmp": ["y.png"] };
+const DISK = { "/": ["home/", "tmp/"], "/home/u": ["one/"], "/home/u/one": ["shots/", "a.md"], "/home/u/one/shots": ["x.pdf"], "/tmp": ["y.pdf"] };
 const STACK = { id: "root", children: [{ id: "panel", hidden: true, children: [{ id: "panel-body", type: "stack", active: "files", children: [{ id: "files" }, { id: "explorer" }] }] }] };
 const host = {};
 globalThis.__impl = {
@@ -75,29 +75,29 @@ const click = (raw, machine = "studio", path = null) => handleLink({ link: { kin
 
 test("a click on a remote file below the shown folder shows it and reveals the panel", async () => {
   const self = await panel("studio");
-  assert.equal(await click("shots/x.png:3"), "handled");
+  assert.equal(await click("shots/x.pdf:3"), "handled");
   assert.deepEqual(host.runs, [["layout.select", { stack: "panel-body", child: "explorer" }], ["layout.show", { id: "panel" }]]);
-  assert.deepEqual({ ...host.shared["explorer.link"], id: 0, at: 0 }, { id: 0, at: 0, machine: "studio", path: "/home/u/one/shots/x.png" });
+  assert.deepEqual({ ...host.shared["explorer.link"], id: 0, at: 0 }, { id: 0, at: 0, machine: "studio", path: "/home/u/one/shots/x.pdf" });
   self.pollLink(cx); await settle();
   assert.equal(self.root, "/home/u/one");
-  assert.equal(self.file, "shots/x.png");
+  assert.equal(self.file, "shots/x.pdf");
   self.file = null; self.pollLink(cx);
   assert.equal(self.file, null, "once");
 });
 
 test("a file outside the shown folder is shown from its own folder", async () => {
   const self = await panel("studio");
-  await click("~/../../tmp/y.png");
+  await click("~/../../tmp/y.pdf");
   assert.deepEqual(host.homes, ["studio"], "~ asks the clicked terminal's machine");
   self.pollLink(cx); await settle();
   assert.equal(self.root, "/tmp");
-  assert.equal(self.file, "y.png");
+  assert.equal(self.file, "y.pdf");
   assert.deepEqual(host.notes, []);
 });
 
 test("a copy that shows another machine, or a stale click, leaves it", async () => {
   const self = await panel(null);
-  await click("/tmp/y.png", "studio");
+  await click("/tmp/y.pdf", "studio");
   self.pollLink(cx); await settle();
   assert.equal(self.file ?? null, null);
   assert.equal(self.linkSeen, undefined, "another copy can still take it");
@@ -111,18 +111,33 @@ test("a local click uses Herdr's path; no panel or no file: pass", async () => {
   assert.equal(await click("./a.md:7", null, "/home/u/one/a.md"), "handled");
   self.pollLink(cx); await settle();
   assert.equal(self.file, "a.md");
-  assert.equal(await click("./gone.png", null, null), "pass", "a missing local file goes to the next handler");
+  assert.equal(await click("./gone.pdf", null, null), "pass", "a missing local file goes to the next handler");
   host.layout = { id: "root", children: [] };
-  assert.equal(await click("/tmp/y.png"), "pass", "no explorer block");
+  assert.equal(await click("/tmp/y.pdf"), "pass", "no explorer block");
 });
 
 test("unsaved changes keep the open file", async () => {
   const self = await panel("studio");
   self.file = "a.md"; self.edit = { dirty: true };
-  await click("/tmp/y.png");
+  await click("/tmp/y.pdf");
   self.pollLink(cx); await settle();
   assert.equal(self.file, "a.md");
   assert.equal(self.root, "/home/u/one");
   assert.equal(host.notes.length, 1);
   self.edit = null;
+});
+
+test("a click on an image opens it in a popup at the pointer, also without the panel", async () => {
+  reset("studio");
+  const opened = [];
+  globalThis.__impl.openOverlay = (spec) => { opened.push(spec); return "o1"; };
+  assert.equal(await click("shots/pic.PNG:3"), "handled");
+  host.layout = { id: "root", children: [] };
+  assert.equal(await click("/tmp/y.svg", null, "/tmp/y.svg"), "handled");
+  assert.deepEqual(opened.map((o) => [o.kind, o.props]), [
+    ["popup", { view: "file", machine: "studio", root: "/home/u/one/shots", path: "pic.PNG", mode: "preview" }],
+    ["popup", { view: "file", machine: null, root: "/tmp", path: "y.svg", mode: "preview" }],
+  ]);
+  assert.deepEqual(host.runs, [], "the panel stays as it is");
+  assert.equal(host.shared["explorer.link"], undefined);
 });
