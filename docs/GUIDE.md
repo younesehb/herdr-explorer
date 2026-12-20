@@ -228,6 +228,13 @@ Needs Herdr app 0.1.17 or later (terminal link handlers). Older versions ignore 
 - Unsaved changes in the open file keep it open; a toast says so.
 - Other files, folders and URLs keep the usual Cmd+click. To give these files back to the system app, remove `explorer` from `link_handlers` in your layout (Herdr adds it there the first time).
 
+## Favorites
+
+- Right-click a file or folder and choose **Add to Favorites**. In the free area or with Folder actions it adds the folder the tree shows.
+- The star in the location line lists the favorites of that tree's machine, newest first. A click on a folder shows it as the root; a click on a file opens it in its folder.
+- **×** in the list, or **Remove from Favorites** in the right-click menu, removes one.
+- Favorites are kept per machine and stay across restarts.
+
 ## Extracting archives
 
 - The right-click menu extracts `zip`, `tar` (also `tar.gz`, `tgz`, `tar.bz2`, `tar.xz`, `tar.zst`) and single compressed files (`gz`, `bz2`, `xz`, `zst`).

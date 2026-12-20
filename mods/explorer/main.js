@@ -47,6 +47,8 @@ import { loaded, failed, canApply, setRecursive, counted, needsCount } from "./l
 import { formatChange, mismatchText } from "./lib/perms.js";
 import { renameSpec, newFolderSpec } from "./lib/namespecs.js";
 import { createGotoDialog, gotoView } from "./ui/gotodialog.js";
+import { favoritesView, favoritesHeight } from "./ui/favorites.js";
+import { isFavorite, toggleFavorite, favoritesOn, favoriteGoto } from "./lib/favorites.js";
 import { GOTO_LIST_SCRIPT, GOTO_INDEX_SCRIPT, parseEntries, LIST_BYTES, INDEX_BYTES, INDEX_MS } from "./lib/pathsearch.js";
 import { transfersBar } from "./ui/bar.js";
 import { checkBox } from "./ui/checkbox.js";
@@ -497,7 +499,7 @@ export default class Explorer extends View {
       const act = (fields) => { this.request({ ...(p.machine ? { machine: p.machine } : {}), ...fields }); close(); };
       const sized = p.isDir === true ? shared("explorer.sizes")?.[sizeKey(p.machine, p.path)] : undefined;
       const ed = p.editor ?? editorMenu(null);
-      const state = { editor: ed.name, editorFile: !p.machine || ed.remote, editorFolder: !p.machine || ed.remoteFolder, paste: pasteState(shared("explorer.clipboard"), p.machine ?? null, p.folder), ...transferState({ machine: p.machine, pickFiles: canUpload(), peerMachine: p.uploadTo, lowerShown: typeof p.downloadDir === "string" }), ...rowMenuState({ name: typeof p.path === "string" ? baseName(p.path) : "", isDir: p.isDir, machine: p.machine, platform: window()?.platform, bundle: p.bundle, contents: p.contents, selecting: p.selecting, count: p.count }), hideDotfiles: p.hidden === true,
+      const state = { editor: ed.name, editorFile: !p.machine || ed.remote, editorFolder: !p.machine || ed.remoteFolder, paste: pasteState(shared("explorer.clipboard"), p.machine ?? null, p.folder), ...transferState({ machine: p.machine, pickFiles: canUpload(), peerMachine: p.uploadTo, lowerShown: typeof p.downloadDir === "string" }), ...rowMenuState({ name: typeof p.path === "string" ? baseName(p.path) : "", isDir: p.isDir, machine: p.machine, platform: window()?.platform, bundle: p.bundle, contents: p.contents, selecting: p.selecting, count: p.count }), hideDotfiles: p.hidden === true, favorite: isFavorite(shared("explorer.favorites"), p.machine ?? null, p.scope === "root" ? p.root : p.path),
         size: sizeDetail(sized, Date.now()), sizeTitle: sizeNote(sized, Date.now()), sizing: busy(sized, Date.now()) };
       const items = p.scope === "root" ? rootMenuItems(state) : rowMenuItems(state);
       // Open and Open in Preview: locally after the checks in open.js (the popup closes once open returned);
@@ -536,6 +538,12 @@ export default class Explorer extends View {
         // The panel that shows the folder runs it (pollSizes); the result shows in the size column and here.
         calculate_size: () => { setShared("explorer.sizes", requestSize(shared("explorer.sizes"), p.machine, p.path, this.newId(), Date.now())); close(); },
         // The panel that shows the folder makes it the root (pollGoto).
+        // Add to / Remove from Favorites: the row, or in the folder menu the shown folder (lib/favorites.js).
+        favorite: () => {
+          const root = p.scope === "root";
+          setShared("explorer.favorites", toggleFavorite(shared("explorer.favorites"), p.machine ?? null, root ? p.root : p.path, root || p.isDir === true));
+          close();
+        },
         show_as_root: () => { setShared("explorer.goto", { id: this.newId(), machine: p.machine ?? null, path: p.path, ...(p.tree ? { tree: p.tree } : {}) }); close(); },
         // The panel that shows the root turns the mode on (pollSelect); a free area start (scope root) has no row.
         select_files: () => { setShared("explorer.select", { id: this.newId(), mode: "start", machine: p.machine ?? null, root: p.root, path: p.scope === "root" ? null : p.path, ...(p.tree ? { tree: p.tree } : {}) }); close(); },
@@ -596,6 +604,13 @@ export default class Explorer extends View {
     }
     if (p.view === "rename" || p.view === "mkdir") return nameView(t, this.dialog, { onCancel: close, onSubmit: (name, cx) => this.submitName(name, cx) });
     if (p.view === "goto") return gotoView(t, this.dialog, this.gotoIo, { onCancel: close });
+    if (p.view === "favorites") {
+      const all = shared("explorer.favorites");
+      return favoritesView(t, favoritesOn(all, p.machine ?? null), {
+        go: (f) => { setShared("explorer.goto", favoriteGoto(f, this.newId(), p.tree)); close(); },
+        remove: (f, cx) => { setShared("explorer.favorites", toggleFavorite(shared("explorer.favorites"), f.machine, f.path)); cx.notify(); },
+      }, p.machine ? null : home());
+    }
     if (p.view === "permissions" && this.perms) {
       return permsView(t, this.perms, {
         onCancel: close,
@@ -2167,6 +2182,7 @@ export default class Explorer extends View {
       ...(tree.id === "pinned" ? [] : [this.navButton("files-back-terminal", "folder-tree", "Back to the terminal's folder", t, nav.away ? (cx) => this.navigate(nav.here, cx, tree) : null)]),
       this.navButton(`${pre}files-up`, "corner-left-up", "Up one level", t, nav.up ? (cx) => this.navigate(nav.up, cx, tree) : null),
       this.navButton(`${pre}files-goto`, "search", "Go to Path…", t, tree.root && (pre || paneId(focused())) ? () => this.openGoto(tree) : null),
+      this.navButton(`${pre}files-favorites`, "star", "Favorites", t, tree.root && (pre || paneId(focused())) ? () => this.openFavorites(tree) : null),
     ];
   }
 
@@ -2174,6 +2190,12 @@ export default class Explorer extends View {
   openGoto(tree) {
     const shown = tree.on ? tree.root : headerPath(tree.root, home()), value = shown.endsWith("/") ? shown : `${shown}/`;
     openOverlay({ mod: "explorer", props: { view: "goto", machine: tree.on, root: tree.root, tree: tree.id, value }, kind: "dialog", modal: true, width: 520, height: 430 });
+  }
+
+  // The Favorites popup of a tree: the favorites of its machine; a click shows one in this tree (pollGoto, jump).
+  openFavorites(tree) {
+    const n = favoritesOn(shared("explorer.favorites"), tree.on ?? null).length;
+    openOverlay({ mod: "explorer", props: { view: "favorites", machine: tree.on ?? null, tree: tree.id }, kind: "popup", at: "pointer", width: 340, height: favoritesHeight(n) });
   }
 
   // A tree's navigation state: the shown root, its parent and the top (up null at the top, and in the upper tree also

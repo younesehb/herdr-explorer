@@ -18,6 +18,7 @@ const entry = (action, label, enabled = true) => ({ id: `explorer-menu-${action.
 // dimmed because there is no chmod; on a machine it works; size: the text at the right of Calculate Size on a folder
 // (lib/sizes.js sizeDetail), sizeTitle: its tooltip (lib/sizes.js sizeNote, set when the sum is incomplete), sizing: that calculation runs, the entry is dimmed; dimmed on local Windows too, no sh there)
 // upload (#27): the host offers pickFiles, the entry Upload File… shows (Folder actions and free area only, #112); hideDotfiles: the setting hide_dotfiles (Show Hidden Files unchecked).
+// favorite: the row (or the shown folder) is a favorite (lib/favorites.js), the entry removes it instead of adding it.
 // count (>= 2, #99): several rows are selected, the short menu with the actions that apply to all of them.
 // Row menus act on the row only (#112): no Upload entries, New Folder… and Paste only on a folder row (they act inside it),
 // Download and Download to… only on a machine (on this computer they were only a local copy).
@@ -36,6 +37,7 @@ export function rowMenuItems(state) {
     ...(bundle ? [entry("package_contents", state.contents === true ? "Hide Package Contents" : "Show Package Contents")] : []),
     ...(file || bundle ? [] : [entry("show_as_root", "Show as Root")]),
     ...(file ? [] : [{ ...entry("calculate_size", "Calculate Size", state.sizing !== true && (state.windows !== true || !local)), detail: state.size ?? null, title: state.sizeTitle ?? null }]),
+    entry("favorite", state.favorite === true ? "Remove from Favorites" : "Add to Favorites"),
     ...(state.selecting === true ? [] : [entry("select_files", "Select Files")]),
     SEPARATOR,
     ...downloadEntries(state, ""),
@@ -107,7 +109,7 @@ export function rootMenuItems(state) {
   return tidy([
     ...(state.upload === true ? [entry("upload", "Upload File…")] : []), ...(state.uploadFolder === true ? [entry("upload_folder", "Upload Folder…")] : []), SEPARATOR,
     entry("new_folder", "New Folder…"), entry("paste", "Paste", state.paste.enabled), SEPARATOR,
-    ...(state.remote === true ? [] : [entry("reveal", "Show in Finder")]), entry("open_editor", openIn(state.editor), state.editorFolder !== false),
+    ...(state.remote === true ? [] : [entry("reveal", "Show in Finder")]), entry("open_editor", openIn(state.editor), state.editorFolder !== false), entry("favorite", state.favorite === true ? "Remove from Favorites" : "Add to Favorites"),
     ...(state.selecting === true ? [] : [entry("select_files", "Select Files")]), SEPARATOR,
     { ...entry("toggle_hidden", "Show Hidden Files"), checked: state.hideDotfiles !== true },
   ]);

@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { rowMenuItems, rowMenuState, rootMenuItems, menuHeight, MENU_WIDTH } from "../mods/explorer/lib/menuitems.js";
 const on = { paste: { enabled: true, reason: null } }, off = { paste: { enabled: false, reason: "Nothing to paste" } };
-test("row menu of a file on a machine lists fifteen entries in five groups, Open first and Delete last", () => {
+test("row menu of a file on a machine lists sixteen entries in five groups, Open first and Delete last", () => {
   const items = rowMenuItems({ ...on, remote: true });
   assert.deepEqual(items.filter((i) => !i.separator).map((i) => i.label), [
-    "Open", "Open in Preview", "Open in Editor", "Edit in Terminal", "Show in Finder", "Select Files", "Download", "Download to…", "Copy", "Cut",
+    "Open", "Open in Preview", "Open in Editor", "Edit in Terminal", "Show in Finder", "Add to Favorites", "Select Files", "Download", "Download to…", "Copy", "Cut",
     "Copy Path", "Copy Relative Path", "Rename…", "Permissions…", "Delete…",
   ]);
   assert.deepEqual(items.map((i) => (i.separator ? "|" : i.action)), [
-    "open", "open_preview", "open_editor", "edit_terminal", "reveal", "select_files", "|", "download", "download_to", "|", "copy", "cut", "|",
+    "open", "open_preview", "open_editor", "edit_terminal", "reveal", "favorite", "select_files", "|", "download", "download_to", "|", "copy", "cut", "|",
     "copy_path", "copy_relative_path", "|", "rename", "permissions", "delete",
   ]);
   assert.equal(items.find((i) => i.action === "open_preview").id, "explorer-menu-open-preview");
@@ -25,6 +25,7 @@ test("#112 folder menu: New Folder… and Paste, then Show in Finder (local), Op
     ["explorer-menu-new-folder", "New Folder…", "new_folder", true], ["explorer-menu-paste", "Paste", "paste", true], "|",
     ["explorer-menu-reveal", "Show in Finder", "reveal", true],
     ["explorer-menu-open-editor", "Open in VS Code", "open_editor", true],
+    ["explorer-menu-favorite", "Add to Favorites", "favorite", true],
     ["explorer-menu-select-files", "Select Files", "select_files", true], "|",
     ["explorer-menu-toggle-hidden", "Show Hidden Files", "toggle_hidden", true],
   ]);
@@ -84,20 +85,20 @@ test("Show in Finder is dimmed on a machine for files and folders, Open and Open
     assert.equal(enabled(rowMenuItems({ ...on, isDir, remote: false }), "reveal"), true);
   }
   assert.equal(enabled(rowMenuItems(on), "reveal"), true); // remote absent: local
-  assert.equal(menuHeight(rowMenuItems({ ...on, remote: true })), 460);
+  assert.equal(menuHeight(rowMenuItems({ ...on, remote: true })), 488);
 });
 test("menu height matches the item count (#112: file and folder, machine and local, single and several)", () => {
-  assert.equal(menuHeight(rowMenuItems(on)), 397);
-  assert.equal(menuHeight(rowMenuItems({ ...on, remote: true })), 460);
-  assert.equal(menuHeight(rowMenuItems({ ...on, isDir: true })), 509, "a folder has Calculate Size (issue #58), Show as Root (issue #90), Paste and New Folder…");
-  assert.equal(menuHeight(rowMenuItems({ ...on, isDir: true, remote: true })), 572);
+  assert.equal(menuHeight(rowMenuItems(on)), 425);
+  assert.equal(menuHeight(rowMenuItems({ ...on, remote: true })), 488);
+  assert.equal(menuHeight(rowMenuItems({ ...on, isDir: true })), 537, "a folder has Calculate Size (issue #58), Show as Root (issue #90), Paste and New Folder…");
+  assert.equal(menuHeight(rowMenuItems({ ...on, isDir: true, remote: true })), 600);
   assert.equal(menuHeight(rowMenuItems({ ...on, count: 3 })), 201);
   assert.equal(menuHeight(rowMenuItems({ ...on, count: 3, remote: true })), 264);
-  assert.equal(menuHeight(rootMenuItems(on)), 194);
-  assert.equal(menuHeight(rootMenuItems({ ...on, remote: true })), 166);
-  assert.equal(menuHeight(rootMenuItems({ ...on, remote: true, upload: true, uploadFolder: true })), 229);
-  assert.equal(menuHeight(rootMenuItems({ ...on, editorFolder: false })), 194);
-  assert.equal(menuHeight(rowMenuItems({ ...on, editorFile: false })), 397);
+  assert.equal(menuHeight(rootMenuItems(on)), 222);
+  assert.equal(menuHeight(rootMenuItems({ ...on, remote: true })), 194);
+  assert.equal(menuHeight(rootMenuItems({ ...on, remote: true, upload: true, uploadFolder: true })), 257);
+  assert.equal(menuHeight(rootMenuItems({ ...on, editorFolder: false })), 222);
+  assert.equal(menuHeight(rowMenuItems({ ...on, editorFile: false })), 425);
   assert.equal(MENU_WIDTH, 200);
 });
 
@@ -116,13 +117,13 @@ test("Permissions… is dimmed on this computer when it is Windows (no chmod the
   assert.equal(enabled({ ...on, windows: true }), false);
   assert.equal(enabled({ ...on, windows: true, remote: true }), true);
   assert.equal(enabled({ ...on, windows: false }), true);
-  assert.equal(menuHeight(rowMenuItems({ ...on, windows: true })), 397, "the height does not depend on it");
+  assert.equal(menuHeight(rowMenuItems({ ...on, windows: true })), 425, "the height does not depend on it");
 });
 
 // Issue #58: Calculate Size on folders (packages too), with the result at the right of the entry.
 test("Calculate Size is in the first group for folders and packages only, with its detail", () => {
   const folder = rowMenuItems({ ...on, isDir: true });
-  assert.deepEqual(folder.slice(0, 8).map((i) => (i.separator ? "|" : i.action)), ["open", "open_preview", "open_editor", "edit_terminal", "reveal", "show_as_root", "calculate_size", "select_files"]);
+  assert.deepEqual(folder.slice(0, 9).map((i) => (i.separator ? "|" : i.action)), ["open", "open_preview", "open_editor", "edit_terminal", "reveal", "show_as_root", "calculate_size", "favorite", "select_files"]);
   const calc = folder.find((i) => i.action === "calculate_size");
   assert.deepEqual([calc.id, calc.label, calc.enabled, calc.detail], ["explorer-menu-calculate-size", "Calculate Size", true, null]);
   assert.equal(rowMenuItems(on).some((i) => i.action === "calculate_size"), false, "not on a file");
@@ -177,11 +178,11 @@ test("extract entries: menuHeight counts two entries and one separator more", ()
 test("Select Files closes the first group of the row menu and follows Paste in the free area menu", () => {
   const actions = (items) => items.map((i) => (i.separator ? "|" : i.action));
   const folder = actions(rowMenuItems({ ...on, isDir: true }));
-  assert.equal(folder[folder.indexOf("calculate_size") + 1], "select_files");
+  assert.equal(folder[folder.indexOf("calculate_size") + 2], "select_files");
   assert.equal(folder[folder.indexOf("select_files") + 1], "|");
   const pkg = actions(rowMenuItems({ ...on, isDir: true, bundle: true }));
-  assert.equal(pkg[pkg.indexOf("calculate_size") + 1], "select_files");
-  assert.deepEqual(actions(rootMenuItems(on)), ["new_folder", "paste", "|", "reveal", "open_editor", "select_files", "|", "toggle_hidden"]);
+  assert.equal(pkg[pkg.indexOf("calculate_size") + 2], "select_files");
+  assert.deepEqual(actions(rootMenuItems(on)), ["new_folder", "paste", "|", "reveal", "open_editor", "favorite", "select_files", "|", "toggle_hidden"]);
   assert.equal(rowMenuItems(on).find((i) => i.action === "select_files").id, "explorer-menu-select-files");
   assert.equal(rowMenuItems(on).find((i) => i.action === "select_files").enabled, true);
 });
@@ -210,7 +211,7 @@ test("#99 several rows: the short menu with eight entries, labels carry the coun
 });
 test("#99 a count of one or none gives today's menu; thousands are grouped", () => {
   assert.deepEqual(rowMenuItems({ ...on, count: 1 }), rowMenuItems(on));
-  assert.equal(menuHeight(rowMenuItems({ ...on, count: 1 })), 397);
+  assert.equal(menuHeight(rowMenuItems({ ...on, count: 1 })), 425);
   assert.equal(rowMenuItems({ ...on, count: 1234, remote: true })[0].label, "Download 1,234 Items");
   assert.equal(rowMenuState({ name: "a", count: 3 }).count, 3);
   assert.equal(rowMenuState({ name: "a" }).count, 1);
@@ -227,7 +228,7 @@ test("#27 #112 Upload File… only with upload, and only in the folder menu (top
   const root = rootMenuItems({ ...on, remote: true, upload: true });
   assert.deepEqual(seq(root).slice(0, 3), ["upload", "|", "new_folder"]);
   assert.equal(root[0].label, "Upload File…");
-  assert.equal(menuHeight(rootMenuItems({ ...on, remote: true, upload: true })), 166 + 28 + 7);
+  assert.equal(menuHeight(rootMenuItems({ ...on, remote: true, upload: true })), 194 + 28 + 7);
 });
 
 test("#111 #112 Upload to / Download to This Mac after Download to… in the row menus, Upload Folder… in the folder menu", () => {
@@ -236,12 +237,12 @@ test("#111 #112 Upload to / Download to This Mac after Download to… in the row
   const row = acts(rowMenuItems(st));
   assert.deepEqual(row.slice(row.indexOf("download_to"), row.indexOf("download_to") + 2), ["download_to", "download_here"]);
   assert.equal(rowMenuItems(st).find((i) => i.action === "download_here").label, "Download to This Mac");
-  assert.equal(menuHeight(rowMenuItems(st)), 460 + 28);
+  assert.equal(menuHeight(rowMenuItems(st)), 488 + 28);
   const multi = rowMenuItems({ ...st, count: 3 });
   assert.deepEqual(acts(multi).slice(0, 4), ["download", "download_to", "download_here", "copy"]);
   assert.equal(menuHeight(multi), 264 + 28);
   const local = { ...on, uploadTo: "box" };
-  assert.deepEqual(seq(rowMenuItems(local)).slice(6, 9), ["|", "upload_to", "|"]);
+  assert.deepEqual(seq(rowMenuItems(local)).slice(7, 10), ["|", "upload_to", "|"]);
   assert.equal(rowMenuItems(local).find((i) => i.action === "upload_to").label, "Upload to box");
   assert.deepEqual(seq(rowMenuItems({ ...local, count: 3 })).slice(0, 3), ["upload_to", "|", "copy"]);
   assert.deepEqual(acts(rootMenuItems(st)).slice(0, 3), ["upload", "upload_folder", "new_folder"]);

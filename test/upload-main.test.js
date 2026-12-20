@@ -112,7 +112,7 @@ test("#112 Upload File… and Upload Folder… only in the folder menu of a mach
   const state = { paste: { enabled: false }, ...rowMenuState({ name: "a.md", isDir: false }) };
   assert.equal(row.height, menuHeight(rowMenuItems(state)));
   rightClick(findId(self.render(cx), "files-tree"));
-  assert.equal(host.overlays.at(-1).height, 194);
+  assert.equal(host.overlays.at(-1).height, 222);
   assert.equal(findId(popup({}), UP), null);
   assert.equal(findId(rootPopup(), UP), null);
   const m = { machine: "box", root: "/srv", folder: "/srv", path: "/srv/x.md" };
