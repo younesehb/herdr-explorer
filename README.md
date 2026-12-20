@@ -13,10 +13,6 @@
 
 <br>
 
-<p align="center"><a href="https://www.buymeacoffee.com/michaelmayer"><img src="screenshots/bmc-button.png" alt="Buy me a coffee" height="64"></a></p>
-
-<br>
-
 ## Install
 
 In Herdr, ask your agent:

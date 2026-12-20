@@ -20,7 +20,7 @@ export async function resolve(s, c, next) { return s === "gpui-kit" || s === "gp
 export async function load(u, c, next) { return u === "stub:gpui" ? { format: "module", shortCircuit: true, source: S } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
 const ui = await import("../mods/explorer/ui/settings.js");
-const { createSettingsDialog, collect, submitSettings, settingsView, editorNames, updateStatus, checkedAt, tilde, brokenText, SVG_WARNING, FIX_FIELDS, GITHUB_URL, COFFEE_URL } = ui;
+const { createSettingsDialog, collect, submitSettings, settingsView, editorNames, updateStatus, checkedAt, tilde, brokenText, SVG_WARNING, FIX_FIELDS, GITHUB_URL } = ui;
 const { loadConfig } = await import("../mods/explorer/lib/config.js");
 const { SETTINGS, NUMBERS } = await import("../mods/explorer/lib/settings.js");
 const { GUI_EDITORS } = await import("../mods/explorer/lib/editors.js");
@@ -176,7 +176,7 @@ test("view: the parts in the order of the design, help lines below the labels, p
   const order = ["UPDATES", "Herdr Explorer 1.0.0", "Check for updates automatically", "DOWNLOADS", "Download folder", "Choose…", "EDITORS", "Open in Editor", "Edit in Terminal",
     "Missing your editor? Add it to ~/.config/herdr-app/explorer.json, then reopen Settings.", "How to add an editor", "FILE LIST", "Hide system files", "Hide hidden files", "Open files with a double click", "Open apps with a double click", "PREVIEW", "Show previews", "Draw diagrams",
     "SECURITY", "Check SVG images before showing them", "Keep this on", SVG_WARNING, "Advanced", "Limits, timeouts and connections. The defaults suit almost everyone.",
-    "Herdr Explorer is free and open source.", "GitHub", "Buy me a coffee", "Cancel", "Save"];
+    "Herdr Explorer is free and open source.", "GitHub", "Cancel", "Save"];
   let at = -1;
   for (const x of order) { const i = out.indexOf(x, at + 1); assert.ok(i > at, `${x} after the previous part`); at = i; }
   assert.ok(!out.includes("#explorer-settings-perf"));
@@ -238,13 +238,12 @@ test("view: editors are segmented buttons; a click picks one", async () => {
   assert.ok(texts(view(s)).includes("#explorer-settings-terminal-helix"));
 });
 
-test("view: the footer links open GitHub and Buy me a coffee", async () => {
+test("view: the footer link opens GitHub", async () => {
   const s = createSettingsDialog(await snapshot(undefined), cx);
   const opened = [], c = { open_url: (u) => opened.push(u) };
-  for (const id of ["explorer-settings-github", "explorer-settings-coffee", "explorer-settings-editors-doc"]) called(byId(view(s), id), "on_click")[0][0]({}, c);
-  assert.deepEqual(opened, [GITHUB_URL, COFFEE_URL, `${GITHUB_URL}/blob/main/docs/GUIDE.md#editors`]);
+  for (const id of ["explorer-settings-github", "explorer-settings-editors-doc"]) called(byId(view(s), id), "on_click")[0][0]({}, c);
+  assert.deepEqual(opened, [GITHUB_URL, `${GITHUB_URL}/blob/main/docs/GUIDE.md#editors`]);
   assert.equal(GITHUB_URL, "https://github.com/younesehb/herdr-explorer");
-  assert.equal(COFFEE_URL, "https://www.buymeacoffee.com/michaelmayer");
 });
 
 test("view: the update row in its four states", async () => {
