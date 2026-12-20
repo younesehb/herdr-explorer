@@ -1,6 +1,6 @@
-# Filer Pro guide
+# Herdr Explorer guide
 
-Everything Filer Pro does, in detail. For the overview, see the [README](../README.md).
+Everything Herdr Explorer does, in detail. For the overview, see the [README](../README.md).
 
 ## Contents
 
@@ -30,18 +30,18 @@ Everything Filer Pro does, in detail. For the overview, see the [README](../READ
 In Herdr, ask your agent:
 
 ```text
-Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/Srv-02/herdr-filerpro/tree/main
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/younesehb/herdr-explorer/tree/main
 ```
 
-Then click `Filer Pro` in the tab bar. To update, install the new version the same way (see [Updates](#updates)).
+Then click `Herdr Explorer` in the tab bar. To update, install the new version the same way (see [Updates](#updates)).
 
 ### Manual install
 
-1. Copy the mod folder. The folder must be named `filer-pro`.
+1. Copy the mod folder. The folder must be named `explorer`.
 
    ```sh
-   cp -R mods/filer-pro ~/.config/herdr-app/mods/filer-pro
-   herdr-app check ~/.config/herdr-app/mods/filer-pro
+   cp -R mods/explorer ~/.config/herdr-app/mods/explorer
+   herdr-app check ~/.config/herdr-app/mods/explorer
    ```
 
 2. Clone a layout (`herdr-app do layout.clone '{"name":"main","as":"my-layout"}'`) and in `~/.config/herdr-app/layouts/my-layout.json` replace the `tabs` block with:
@@ -49,17 +49,17 @@ Then click `Filer Pro` in the tab bar. To update, install the new version the sa
    ```json
    { "id": "tab-bar", "type": "row", "size": { "px": 42 }, "resizable": false, "children": [
      { "id": "tabs", "type": "block", "content": { "mod": "tabs" }, "window_drag": true },
-     { "id": "filer-pro-button", "type": "block", "content": { "mod": "filer-pro", "props": { "button": true } }, "size": { "px": 96 }, "window_drag": true }
+     { "id": "explorer-button", "type": "block", "content": { "mod": "explorer", "props": { "button": true } }, "size": { "px": 96 }, "window_drag": true }
    ] }
    ```
 
    Add the panel as the first child of `panel` > `panel-body`:
 
    ```json
-   { "id": "filer-pro", "type": "block", "content": { "mod": "filer-pro" }, "size": { "weight": 1 }, "min": 120 }
+   { "id": "explorer", "type": "block", "content": { "mod": "explorer" }, "size": { "weight": 1 }, "min": 120 }
    ```
 
-3. Click `Filer Pro` in the tab bar. No `keys.json` entries are needed.
+3. Click `Herdr Explorer` in the tab bar. No `keys.json` entries are needed.
 
 ## The file tree
 
@@ -126,7 +126,7 @@ Three icons in the location line take you above the terminal's folder without le
 - The field starts with the shown folder and a `/`, all of it selected, and lists that folder: type to replace it, or press → and add to it.
 - It takes an absolute path, `~` and `~/…` (the home folder of the tree's machine), or a path relative to the shown folder.
 - **Autocomplete:** while the text has a `/` (or starts with `~`), the list shows the entries of that folder that match the last part. The letters only need to come in order (`~/Dwn` finds `Downloads`).
-- **Search:** a name without a `/` searches the files and folders below the shown folder, also several words (`filer nav` finds `herdr-filerpro/lib/navigate.js`). The search reads the folder once per dialog, level by level, up to 8 levels and about 30,000 paths; the line below the list says when it stopped there. `.git`, `node_modules`, `Pods`, tool caches and `~/Library` are left out; type their path to go there.
+- **Search:** a name without a `/` searches the files and folders below the shown folder, also several words (`expl nav` finds `herdr-explorer/lib/navigate.js`). The search reads the folder once per dialog, level by level, up to 8 levels and about 30,000 paths; the line below the list says when it stopped there. `.git`, `node_modules`, `Pods`, tool caches and `~/Library` are left out; type their path to go there.
 - **Keys:** ↑ and ↓ pick a suggestion, Tab puts it in the field (a folder then lists its entries), Enter or a click goes there. Enter goes to the text as typed while nothing is picked.
 - A folder becomes the shown root, as with **Show as Root**. A file opens in its folder.
 - Nothing there: the dialog says so and keeps what you typed.
@@ -157,22 +157,22 @@ The tree and the open file stay current without polling.
 **On this computer** they follow file system events:
 
 - When an agent or another editor changes the open file, the view updates in place.
-- Only changes Filer Pro can show trigger a reload (entries of the shown folder and of expanded folders, the open file, the git index, `HEAD` and refs), at most once per second.
+- Only changes Herdr Explorer can show trigger a reload (entries of the shown folder and of expanded folders, the open file, the git index, `HEAD` and refs), at most once per second.
 - Writes in collapsed folders, caches below a home folder or hidden entries while hidden files are hidden cost nothing.
 - An expanded folder that is a symbolic link to another folder inside the shown folder follows changes too.
 - The target of a link that points outside the shown folder is not watched: a change there shows on **Refresh** or after your next action.
 
-**On an SSH machine** Filer Pro sends no commands while you just look:
+**On an SSH machine** Herdr Explorer sends no commands while you just look:
 
-- The tree and the open file reload after your own actions in Filer Pro, when you switch to another terminal or folder, and on **Refresh** (the circular arrows in the header).
+- The tree and the open file reload after your own actions in Herdr Explorer, when you switch to another terminal or folder, and on **Refresh** (the circular arrows in the header).
 - A file you click is always read fresh.
 - A change made on the machine by something else shows at the next of these.
 
 **Both:**
 
 - Unsaved edits are never replaced by a reload; saving then checks for the outside change as usual.
-- If you want a timer anyway, set **Look for changes every** (`refresh_seconds`) in Settings. A value already saved in `filer-pro.json` (for example the old default 10) keeps polling until you set it to 0.
-- Hand edits of `filer-pro.json` apply on **Refresh** or after saving Settings.
+- If you want a timer anyway, set **Look for changes every** (`refresh_seconds`) in Settings. A value already saved in `explorer.json` (for example the old default 10) keeps polling until you set it to 0.
+- Hand edits of `explorer.json` apply on **Refresh** or after saving Settings.
 
 ## Preview
 
@@ -219,20 +219,20 @@ Archives (`zip`, `gz`, `tgz`, `bz2`, `xz`, `zst`, `7z`, `rar`, `tar`) and Office
 
 Needs Herdr app 0.1.17 or later (terminal link handlers). Older versions ignore it.
 
-- Cmd+click (Ctrl+click on other systems) on a path to an image, PDF, Markdown or HTML file in a terminal shows it in the Filer Pro panel instead of the system app. The panel opens if it is hidden.
+- Cmd+click (Ctrl+click on other systems) on a path to an image, PDF, Markdown or HTML file in a terminal shows it in the Herdr Explorer panel instead of the system app. The panel opens if it is hidden.
 - A Cmd+click on a terminal link always opens the file in the upper tree, also when the lower tree is shown.
 - Paths a coding agent prints work as they are: absolute, relative to the terminal's folder, `~/…`, `file://` links, and with a `:line:column` suffix.
 - It works for terminals on your machines too: the file opens from that machine, where the system app could not reach it.
 - A file below the folder the panel shows opens there; any other file opens with its folder as the root, as with [Show as Root](#show-as-root).
 - Unsaved changes in the open file keep it open; a toast says so.
-- Other files, folders and URLs keep the usual Cmd+click. To give these files back to the system app, remove `filer-pro` from `link_handlers` in your layout (Herdr adds it there the first time).
+- Other files, folders and URLs keep the usual Cmd+click. To give these files back to the system app, remove `explorer` from `link_handlers` in your layout (Herdr adds it there the first time).
 
 ## Extracting archives
 
 - The right-click menu extracts `zip`, `tar` (also `tar.gz`, `tgz`, `tar.bz2`, `tar.xz`, `tar.zst`) and single compressed files (`gz`, `bz2`, `xz`, `zst`).
 - **Extract Here** extracts next to the archive, **Extract to "name/"** into a folder named like the archive.
 - `7z` and `rar` are not extracted.
-- With **Check free space before extracting** on (`extract_space_check`, the default), Filer Pro stops before extracting when the result would not fit, see [All settings](#all-settings).
+- With **Check free space before extracting** on (`extract_space_check`, the default), Herdr Explorer stops before extracting when the result would not fit, see [All settings](#all-settings).
 - Where it runs, what it refuses and which tools it needs: see **Extracting** in [What it runs and touches](#what-it-runs-and-touches).
 
 ## Editing plain text
@@ -275,7 +275,7 @@ For those, use Edit in Terminal.
 
 An edit may make a file larger than 1 MiB, and saving it works.
 
-- Filer Pro cannot read such a file back, so it checks the saved file by size and SHA-256 checksum instead of comparing its bytes.
+- Herdr Explorer cannot read such a file back, so it checks the saved file by size and SHA-256 checksum instead of comparing its bytes.
 - It keeps the saved text for the rest of the session: you can go on editing and saving it, also after closing the fullscreen view (the panel then shows the saved text and Edit continues from it).
 - A change of its permissions still decides whether Edit is allowed.
 - Once something else changes the file, or you open it again later, it shows `File larger than 1 MiB` like any other large file.
@@ -292,7 +292,7 @@ Right click a file to open it in VS Code, Cursor or Zed, or to edit it in vi, na
 
 ### Choosing and adding editors
 
-Settings picks among the shipped editors and your own entries. Own entries go into `~/.config/herdr-app/filer-pro.json` (Settings has no form for them) and show up in Settings after you reopen it. An entry with a problem (see [How editor commands run](#how-editor-commands-run)) is left out of the list.
+Settings picks among the shipped editors and your own entries. Own entries go into `~/.config/herdr-app/explorer.json` (Settings has no form for them) and show up in Settings after you reopen it. An entry with a problem (see [How editor commands run](#how-editor-commands-run)) is left out of the list.
 
 ```json
 {
@@ -357,14 +357,14 @@ Settings picks among the shipped editors and your own entries. Own entries go in
 
 ### Move between machines
 
-- Cut on this computer or on a machine, Paste on the other side (or on a third machine): Filer Pro copies first, checks the copy, and only then deletes the original.
+- Cut on this computer or on a machine, Paste on the other side (or on a third machine): Herdr Explorer copies first, checks the copy, and only then deletes the original.
 - **Warn before cutting between machines** in Settings (default on) turns this dialog off. Then a cut between machines starts at once, also when the original is deleted for good; the copy is still checked before the delete, and all refusals stay.
 - A dialog asks before each paste: **Move from `host-a` to this computer?** An original on a machine is deleted for good (no Trash), the dialog says so in red and the **Move** button is red. A local original goes to the Trash on this computer. **Cancel** starts nothing.
 - The check compares files, folders, bytes and the newest change of the original before and after the copy. Up to 1 GB it also compares a SHA-256 of the content, which needs `sha256sum`, `shasum` or `sha256` on both sides. Larger items count files, folders and bytes only.
 - Every other ending keeps the original and says why in a `Copied, source kept` toast: the copy failed, was cancelled or stalled, the check failed or timed out, the original changed during the copy, a delete guard refused, or Herdr was restarted. The Cut stays, so the item can be pasted again. Only a moved item leaves the Cut.
 - A move never offers **Merge**. **Replace** and **Keep both** work as for a copy.
 - A target that is the original's own folder, or a folder inside the original, is refused. This also catches two machine names that reach the same folder.
-- Two machine names for one SSH host move on that host, without a copy. If Filer Pro cannot tell whether two machines are the same, the paste is refused.
+- Two machine names for one SSH host move on that host, without a copy. If Herdr Explorer cannot tell whether two machines are the same, the paste is refused.
 - A Cut remembers the folder the tree showed. A Cut made without it (older entries) cannot move to another side: Cut it again.
 - The transfers bar marks a move with `✂` and names the phase: `Checking the copy…`, `Deleting the original…`. **✕** during the check keeps the original.
 
@@ -417,7 +417,7 @@ The dialog shows, in this order:
 
 ### Config file
 
-All settings live in `~/.config/herdr-app/filer-pro.json`:
+All settings live in `~/.config/herdr-app/explorer.json`:
 
 ```json
 { "download_folder": "~/Downloads", "preview": true, "mermaid": true, "perf": false, "update_check": true }
@@ -425,7 +425,7 @@ All settings live in `~/.config/herdr-app/filer-pro.json`:
 
 - `{ "preview": false }` turns the preview off (source view only).
 - `{ "mermaid": false }` leaves Mermaid fences as code.
-- `{ "perf": true }` writes render timings to `~/.config/herdr-app/data/filer-pro/perf.jsonl`.
+- `{ "perf": true }` writes render timings to `~/.config/herdr-app/data/explorer/perf.jsonl`.
 - `{ "update_check": false }` turns the update check off (see [Updates](#updates)).
 - A missing key means its default.
 - In the file, a number of the wrong type (or with a fraction) means the default, a whole number out of range the nearest bound.
@@ -485,12 +485,12 @@ All settings live in `~/.config/herdr-app/filer-pro.json`:
 
 ## Updates
 
-- The installed version is in `mods/filer-pro/mod.json` and shown at the top of Settings.
-- Once a day Filer Pro asks GitHub for its latest release (`api.github.com/repos/Srv-02/herdr-filerpro/releases/latest`). If it is newer, the Settings gear in the panel header turns gold, with a gold dot and a slow shine; its tooltip names the version (`1.5.0 available`). The gold gear also shows while a file is open; without an update the header of an open file has no gear.
-- Settings then starts with a gold box: `Filer Pro <version> is available`, a **Release notes** link, the version you have, and the line to give your agent in Herdr, with **Copy**:
+- The installed version is in `mods/explorer/mod.json` and shown at the top of Settings.
+- Once a day Herdr Explorer asks GitHub for its latest release (`api.github.com/repos/younesehb/herdr-explorer/releases/latest`). If it is newer, the Settings gear in the panel header turns gold, with a gold dot and a slow shine; its tooltip names the version (`1.5.0 available`). The gold gear also shows while a file is open; without an update the header of an open file has no gear.
+- Settings then starts with a gold box: `Herdr Explorer <version> is available`, a **Release notes** link, the version you have, and the line to give your agent in Herdr, with **Copy**:
 
   ```text
-  Update this mod: https://github.com/Srv-02/herdr-filerpro/tree/main
+  Update this mod: https://github.com/younesehb/herdr-explorer/tree/main
   ```
 
 - **Check now** in Settings asks at once and shows the answer there: up to date (with the time of the last check), the gold box for a newer version, or that GitHub could not be reached.
@@ -499,7 +499,7 @@ All settings live in `~/.config/herdr-app/filer-pro.json`:
 ### Privacy
 
 - The request goes to GitHub without any account or token and sends no data about you or your files, but GitHub sees your IP address.
-- To turn the daily check off, switch off **Check for updates automatically** in Settings, or set `"update_check": false` in `~/.config/herdr-app/filer-pro.json`. Then no request is made unless you click **Check now**, and a gold gear turns plain within a second.
+- To turn the daily check off, switch off **Check for updates automatically** in Settings, or set `"update_check": false` in `~/.config/herdr-app/explorer.json`. Then no request is made unless you click **Check now**, and a gold gear turns plain within a second.
 - If you turn it on again, the first automatic check can take up to an hour, because the update pass runs at most hourly; **Check now** asks at once.
 
 ## What it runs and touches
@@ -524,9 +524,9 @@ All settings live in `~/.config/herdr-app/filer-pro.json`:
 ### Files
 
 - It lists and changes files wherever you browse and act, locally and on your machines.
-- Its own data lives in `~/.config/herdr-app/filer-pro.json`, `~/.config/herdr-app/data/filer-pro/` and `~/.config/herdr-app/filer-pro/`.
-- Editing adds a private folder `~/.cache/filer-pro/edit/` on the machine of the file (upload and backup while a save runs, normally empty afterwards).
-- Unsaved text is kept in the private folder `~/.config/herdr-app/filer-pro/unsaved/` (0700) until it is saved or discarded.
+- Its own data lives in `~/.config/herdr-app/explorer.json`, `~/.config/herdr-app/data/explorer/` and `~/.config/herdr-app/explorer/`.
+- Editing adds a private folder `~/.cache/explorer/edit/` on the machine of the file (upload and backup while a save runs, normally empty afterwards).
+- Unsaved text is kept in the private folder `~/.config/herdr-app/explorer/unsaved/` (0700) until it is saved or discarded.
 
 ### Extracting
 
@@ -539,7 +539,7 @@ All settings live in `~/.config/herdr-app/filer-pro.json`:
 
 ### Automation folder
 
-The mod watches `~/.config/herdr-app/filer-pro/requests/` for JSON requests (download, upload, copy, rename, delete and more). `download` and `delete` take a list in `paths` instead of `path`, and `clip` takes `items` (`[{ "path": "/srv/a", "is_dir": false }]`) instead of `path`; a request with a single `path` works as before. A move preset `"conflict": "merge"` now cancels the item (it used to replace it). Anything that can write to that folder can drive the mod.
+The mod watches `~/.config/herdr-app/explorer/requests/` for JSON requests (download, upload, copy, rename, delete and more). `download` and `delete` take a list in `paths` instead of `path`, and `clip` takes `items` (`[{ "path": "/srv/a", "is_dir": false }]`) instead of `path`; a request with a single `path` works as before. A move preset `"conflict": "merge"` now cancels the item (it used to replace it). Anything that can write to that folder can drive the mod.
 
 ### Network
 
@@ -549,11 +549,11 @@ The mod watches `~/.config/herdr-app/filer-pro/requests/` for JSON requests (dow
 
 ## Removing
 
-1. Remove `filer-pro` from `workspace.panels` in `~/.config/herdr-app/shared.json`.
+1. Remove `explorer` from `workspace.panels` in `~/.config/herdr-app/shared.json`.
 2. Remove the two blocks from your layout.
-3. Delete `~/.config/herdr-app/mods/filer-pro` and `~/.config/herdr-app/data/filer-pro`, optionally also `~/.config/herdr-app/filer-pro.json` and `~/.config/herdr-app/filer-pro/`.
+3. Delete `~/.config/herdr-app/mods/explorer` and `~/.config/herdr-app/data/explorer`, optionally also `~/.config/herdr-app/explorer.json` and `~/.config/herdr-app/explorer/`.
 
-To remove only the preview, delete `mods/filer-pro/preview/` from the installed mod. Files then open as source. The caches `data/filer-pro/diagrams/`, `data/filer-pro/images/` and `data/filer-pro/loads/` under `~/.config/herdr-app/` can go too.
+To remove only the preview, delete `mods/explorer/preview/` from the installed mod. Files then open as source. The caches `data/explorer/diagrams/`, `data/explorer/images/` and `data/explorer/loads/` under `~/.config/herdr-app/` can go too.
 
 ## Development
 
@@ -564,6 +564,6 @@ npm run bench   # wall-clock benchmarks and the QuickJS budget tests (need herdr
 ```
 
 - Local side is macOS, remote side Linux or macOS.
-- Platform specific code lives in `mods/filer-pro/lib/platform.js` and `mods/filer-pro/bin/transfer.sh`.
+- Platform specific code lives in `mods/explorer/lib/platform.js` and `mods/explorer/bin/transfer.sh`.
 - [RECIPE.md](../RECIPE.md) describes the mod as a brief to build it from scratch.
 - [scripts/screenshots](../scripts/screenshots/README.md) holds the pipeline and demo project behind the README images.

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { selectionRequest, pathsText, barLabel } from "../mods/filer-pro/lib/selactions.js";
+import { selectionRequest, pathsText, barLabel } from "../mods/explorer/lib/selactions.js";
 
 const items = [{ path: "/srv/a b", isDir: false }, { path: "/srv/d", isDir: true }];
 

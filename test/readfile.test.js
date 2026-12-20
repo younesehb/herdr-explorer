@@ -2,10 +2,10 @@
 // decision; a file that is not UTF-8 is shown lossily in slices; the guard always ends.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readResult, readFileGuarded, lossySlices, GONE_MESSAGE, NO_READ_MESSAGE } from "../mods/filer-pro/lib/readfile.js";
-import { READ_SCRIPT, CHECK_FAILED, CHECK_TIMEOUT_MS, EDIT_MAX_BYTES } from "../mods/filer-pro/lib/textedit.js";
-import { BINARY_MESSAGE, UTF16_MESSAGE } from "../mods/filer-pro/lib/binary.js";
-import { decodeUtf8Lossy } from "../mods/filer-pro/lib/textcodec.js";
+import { readResult, readFileGuarded, lossySlices, GONE_MESSAGE, NO_READ_MESSAGE } from "../mods/explorer/lib/readfile.js";
+import { READ_SCRIPT, CHECK_FAILED, CHECK_TIMEOUT_MS, EDIT_MAX_BYTES } from "../mods/explorer/lib/textedit.js";
+import { BINARY_MESSAGE, UTF16_MESSAGE } from "../mods/explorer/lib/binary.js";
+import { decodeUtf8Lossy } from "../mods/explorer/lib/textcodec.js";
 
 const out = (bytes, { w = "y", mode = "644", size = bytes.length, open = "n", link = "n", stderr = "" } = {}) =>
   ({ code: 0, stdout: `file ${w} ${mode} ${size} ${open} ${link}\n${size <= EDIT_MAX_BYTES ? Buffer.from(bytes).toString("base64") : ""}\n`, stderr });

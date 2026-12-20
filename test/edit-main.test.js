@@ -1,4 +1,4 @@
-// Issue #22: edit mode of the source view in mods/filer-pro/main.js. main.js is loaded with stubbed host modules (as in
+// Issue #22: edit mode of the source view in mods/explorer/main.js. main.js is loaded with stubbed host modules (as in
 // test/bundles-main.test.js); the builders record their calls so the drawn tree can be searched and clicked. The fake exec runs
 // the textedit scripts with the real sh, so a save really changes a file in a scratch folder.
 import { test } from "node:test";
@@ -8,13 +8,13 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "./tmp-helper.js";
-import { PROBE_SCRIPT, COMMIT_SCRIPT, CHECK_TIMEOUT_MS } from "../mods/filer-pro/lib/textedit.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
-import { createTree, pinnedContext } from "../mods/filer-pro/lib/treestate.js";
+import { PROBE_SCRIPT, COMMIT_SCRIPT, CHECK_TIMEOUT_MS } from "../mods/explorer/lib/textedit.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
+import { createTree, pinnedContext } from "../mods/explorer/lib/treestate.js";
 
 const FAKE_SSH = path.resolve(import.meta.dirname, "fake", "ssh");
 const FAKE_SCP = path.resolve(import.meta.dirname, "fake", "scp");
-const TRANSFER = path.resolve(import.meta.dirname, "..", "mods", "filer-pro", "bin", "transfer.sh");
+const TRANSFER = path.resolve(import.meta.dirname, "..", "mods", "explorer", "bin", "transfer.sh");
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -48,20 +48,20 @@ export class InputState { static new(o) { return globalThis.__impl.inputNew(o); 
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async (n = 60) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 const DEFAULTS = { ...numbers(null), node_path: "", svg_check: true, double_click_files: false, double_click_apps: true };
 
 // One scratch world: ROOT holds the files; HOME and the cache folder of the edit scripts are scratch folders too.
-// opts: platform, machine, config (JSON for filer-pro.json), fireOnSet (does set_value fire "change"?), props.
+// opts: platform, machine, config (JSON for explorer.json), fireOnSet (does set_value fire "change"?), props.
 function world({ platform = "linux", machine = null, config = null, fireOnSet = false, props = {} } = {}) {
   const base = mkTmpSync("edit-main-");
   const ROOT = path.join(base, "files");
   fs.mkdirSync(ROOT);
   // transfer.sh (remote saves copy the staged text with scp) finds the fake scp and ssh of test/fake/.
-  const env = { ...process.env, HOME: path.join(base, "home"), XDG_CACHE_HOME: path.join(base, "cache"), FILER_PRO_SCP: FAKE_SCP, FILER_PRO_SSH: FAKE_SSH };
+  const env = { ...process.env, HOME: path.join(base, "home"), XDG_CACHE_HOME: path.join(base, "cache"), HERDR_EXPLORER_SCP: FAKE_SCP, HERDR_EXPLORER_SSH: FAKE_SSH };
   const store = {};
   const log = { reads: [], execs: [], overlays: [], closed: [], notes: [], writes: [], mkdirs: [], unlinks: [], states: [], inputs: [] };
   const state = { focused: {}, fireOnSet };
@@ -83,7 +83,7 @@ function world({ platform = "linux", machine = null, config = null, fireOnSet = 
     spaces: () => [{ active: true, id: "s1", folder: ROOT, machine }], panes: () => [], focused: () => state.focused,
     shared: (k) => store[k], setShared: (k, v) => { store[k] = v; },
     readTextFile: async (p) => {
-      if (p === "/app/filer-pro.json") return config;
+      if (p === "/app/explorer.json") return config;
       log.reads.push(p);
       // herdr's readTextFile refuses a file above 1 MiB
       try { if (fs.statSync(p).size > 1048576) throw new Error("File too large"); return fs.readFileSync(p, "utf8"); } catch (e) { if (/too large/.test(e.message)) throw e; return null; }
@@ -95,7 +95,7 @@ function world({ platform = "linux", machine = null, config = null, fireOnSet = 
       if (!["sh", "rm", "env"].includes(cmd)) return { code: 1, stdout: "", stderr: "" };
       // The fake appHome "/app" lives in the scratch folder for the scripts (saves stage their text there); its
       // transfer.sh is the repo's.
-      const real = args.map((a) => (a === "/app/mods/filer-pro/bin/transfer.sh" ? TRANSFER : a.startsWith("/app/") ? path.join(base, a) : a));
+      const real = args.map((a) => (a === "/app/mods/explorer/bin/transfer.sh" ? TRANSFER : a.startsWith("/app/") ? path.join(base, a) : a));
       const r = spawnSync(cmd, real, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, env: state.failScp ? { ...env, FAKE_FAIL: "scp: Connection closed" } : env });
       return { code: r.status, stdout: r.stdout, stderr: r.stderr };
     },
@@ -103,7 +103,7 @@ function world({ platform = "linux", machine = null, config = null, fireOnSet = 
     notify: (n) => log.notes.push(n), watchFolder: never, nextCommand: never, layout: () => ({}), pickFolder: async () => null, run: () => {},
     fsWrite: async (p, text) => {
       log.writes.push({ p, text });
-      if (p.startsWith("/app/filer-pro/edit/")) fs.writeFileSync(path.join(base, p), text);
+      if (p.startsWith("/app/explorer/edit/")) fs.writeFileSync(path.join(base, p), text);
     }, fsMkdir: async (p) => { log.mkdirs.push(p); }, fsUnlink: async (p) => { log.unlinks.push(p); },
     editorNew: (o) => {
       const s = {
@@ -136,14 +136,14 @@ function world({ platform = "linux", machine = null, config = null, fireOnSet = 
 
 // A panel copy that knows ROOT (refresh reads the real folder through the same sh listing as the host).
 async function panel(w) {
-  const self = Object.assign(Object.create(FilerPro.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
+  const self = Object.assign(Object.create(Explorer.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(w.cx);
   await settle();
   return self;
 }
 // A fullscreen dialog copy through the real init.
 async function dialog(w, file, mode) {
-  const self = new FilerPro();
+  const self = new Explorer();
   w.props.overlay = "ov1"; w.props.view = "file"; w.props.root = w.ROOT; w.props.path = file; w.props.mode = mode;
   self.init(null, w.cx);
   await settle();
@@ -249,7 +249,7 @@ test("the edit toolbar: icon buttons with glyph, tooltip and label, in the panel
     const self = kind === "panel" ? await panel(w) : await dialog(w, "a.txt", "source");
     if (kind === "panel") await opened(w, self);
     let edit = byId(render(self, w), "files-edit");
-    assert.equal(glyphOf(edit), "mods/filer-pro/pencil.svg", kind);
+    assert.equal(glyphOf(edit), "mods/explorer/pencil.svg", kind);
     assert.equal(tooltipOf(edit), "Edit", kind);
     assert.equal(edit.kids.some((k) => typeof k === "string"), false, `${kind}: no text label`);
     click(render(self, w), "files-edit", w.cx);
@@ -258,7 +258,7 @@ test("the edit toolbar: icon buttons with glyph, tooltip and label, in the panel
     assert.ok(group && has("flex_none", group), `${kind}: one group that does not shrink`);
     for (const [id, glyph, tip, enabled] of BUTTONS) {
       const el = byId(group, id);
-      assert.equal(glyphOf(el), `mods/filer-pro/${glyph}.svg`, `${kind} ${id}`);
+      assert.equal(glyphOf(el), `mods/explorer/${glyph}.svg`, `${kind} ${id}`);
       assert.equal(tooltipOf(el), tip, `${kind} ${id}`);
       assert.equal(el.calls.find(([c]) => c === "accessibility_label")?.[1], tip, `${kind} ${id}`);
       assert.deepEqual(sizeOf(el), [24, 24], `${kind} ${id}: fixed hit area`);
@@ -299,9 +299,9 @@ test("a probe without an answer does not stay on Checking…: Edit greys out wit
   assert.equal(tooltipOf(edit), "Edit: Could not check this file (no answer)");
 });
 
-test("the panel title Filer Pro does not shrink beside the toolbar", () => {
-  const src = fs.readFileSync(path.resolve(import.meta.dirname, "..", "mods/filer-pro/main.js"), "utf8");
-  assert.ok(src.includes('div().flex_none().font_semibold().child("Filer Pro")'));
+test("the panel title Herdr Explorer does not shrink beside the toolbar", () => {
+  const src = fs.readFileSync(path.resolve(import.meta.dirname, "..", "mods/explorer/main.js"), "utf8");
+  assert.ok(src.includes('div().flex_none().font_semibold().child("Herdr Explorer")'));
 });
 
 test("typing shows the dirty marker in the header, in the panel and in the dialog", async () => {
@@ -333,7 +333,7 @@ test("Save writes the exact bytes into the same inode, stays in edit mode and cl
   assert.ok(byId(tree, "files-save"), "still editing");
   assert.equal(texts(tree).some((t) => t.startsWith("● ")), false, "not dirty");
   assert.ok(texts(tree).includes("Saved"));
-  assert.equal(w.store["filer-pro.changed"] != null, true, "the trees reload");
+  assert.equal(w.store["explorer.changed"] != null, true, "the trees reload");
   // the read-only copy shows the new text
   assert.ok(self.code.sets.includes("héllo\nneu\n"));
   // a second edit and save works from the new baseline
@@ -524,7 +524,7 @@ test("Save a Copy: the form takes a new name, an existing name is refused withou
   await editing(w, self);
   type(w, lastState(w), "copy text\n");
   click(render(self, w), "files-save-copy", w.cx);
-  assert.ok(byId(render(self, w), "filer-pro-copy"), "form shown");
+  assert.ok(byId(render(self, w), "explorer-copy"), "form shown");
   const form = self.edit.copy;
   assert.equal(form.value, "a copy.txt");
   const enter = (name) => { form.input.set_value(name); form.input.handlers.change({}, w.cx); };
@@ -552,10 +552,10 @@ test("an open request while the buffer is dirty is answered with an error and th
   const self = await panel(w);
   await editing(w, self);
   type(w, lastState(w), "x\n");
-  w.store["filer-pro.show"] = { id: "r1", action: "open", path: path.join(w.ROOT, "b.txt"), on: null };
+  w.store["explorer.show"] = { id: "r1", action: "open", path: path.join(w.ROOT, "b.txt"), on: null };
   self.checkShow(w.cx);
   await settle();
-  const shown = w.store["filer-pro.shown"];
+  const shown = w.store["explorer.shown"];
   assert.equal(shown.id, "r1");
   assert.deepEqual(shown.result, { ok: false, error: "Unsaved changes in the open file" });
   assert.equal(self.file, "a.txt");
@@ -600,12 +600,12 @@ test("close() with a dirty buffer keeps the text under unsaved/ and notifies", a
     type(w2, lastState(w2), "unsaved text\n");
     await s2.close();
     const write = w2.log.writes.at(-1);
-    assert.ok(write.p.startsWith("/app/filer-pro/unsaved/"), kind + " " + write?.p);
+    assert.ok(write.p.startsWith("/app/explorer/unsaved/"), kind + " " + write?.p);
     assert.ok(write.p.endsWith("-a.txt.txt"));
     assert.equal(write.text, "unsaved text\n");
     assert.equal(w2.log.notes.length, 1);
     assert.equal(w2.log.notes[0].level, "warning");
-    assert.ok(w2.log.notes[0].body.includes("/filer-pro/unsaved/"));
+    assert.ok(w2.log.notes[0].body.includes("/explorer/unsaved/"));
     assert.equal(w2.read("a.txt").toString(), "one\n");
   }
 });
@@ -624,9 +624,9 @@ test("the mirror timer writes while dirty and the file is removed after a save",
   await settle();
   assert.equal(w.log.writes.length, 1);
   const mirror = w.log.writes[0].p;
-  assert.ok(mirror.startsWith("/app/filer-pro/unsaved/"));
-  assert.ok(w.log.execs.some((x) => x.args[2] === "private" && x.args[3] === "/app/filer-pro/unsaved"), "folder made private through sh");
-  assert.equal(fs.statSync(path.join(w.base, "app", "filer-pro", "unsaved")).mode & 0o777, 0o700);
+  assert.ok(mirror.startsWith("/app/explorer/unsaved/"));
+  assert.ok(w.log.execs.some((x) => x.args[2] === "private" && x.args[3] === "/app/explorer/unsaved"), "folder made private through sh");
+  assert.equal(fs.statSync(path.join(w.base, "app", "explorer", "unsaved")).mode & 0o777, 0o700);
   assert.equal(w.log.writes[0].text, "draft\n");
   tick();
   await settle();
@@ -655,7 +655,7 @@ const DIALOG_PROPS = ["overlay", "view", "root", "path", "mode", "full", "page",
 const asPanel = (w) => { for (const k of DIALOG_PROPS) delete w.props[k]; };
 const asDialog = (w) => { const o = w.log.overlays.at(-1).props; Object.assign(w.props, { ...o, overlay: "ov1", root: w.ROOT }); };
 async function openDialogFromPanel(w) {
-  const d = new FilerPro();
+  const d = new Explorer();
   asDialog(w);
   d.init(null, w.cx);
   await settle();
@@ -744,14 +744,14 @@ test("maximize without edit mode: the panel's Edit is dimmed until the dialog cl
   await opened(w, self);
   click(render(self, w), "files-full", w.cx);
   await settle();
-  assert.equal(w.store["filer-pro.handover"], undefined, "nothing to hand over");
+  assert.equal(w.store["explorer.handover"], undefined, "nothing to hand over");
   assert.equal(tooltipOf(byId(render(self, w), "files-edit")), "Edit: Editing in full screen");
   const d = await openDialogFromPanel(w);
   await inDialog(w, async () => { assert.equal(d.edit ?? null, null); });
   self.pollFull(w.cx);
   assert.ok(self.full, "still open");
   // a dialog that vanished without close(): no report for 8 s ends the read-only state
-  w.store["filer-pro.fullscreen"] = { ...w.store["filer-pro.fullscreen"], at: Date.now() - 9000 };
+  w.store["explorer.fullscreen"] = { ...w.store["explorer.fullscreen"], at: Date.now() - 9000 };
   self.pollFull(w.cx);
   await settle();
   assert.equal(self.full, null);
@@ -785,8 +785,8 @@ test("a local save stages the text in a private file under appHome: no content i
   assert.equal(w.read("a.txt").toString(), secret);
   const b64 = Buffer.from(secret).toString("base64");
   for (const e of w.log.execs) for (const a of e.args) assert.ok(!a.includes(b64.slice(0, 40)), `content in argv of ${e.args[2]}`);
-  assert.ok(w.log.writes.some((x) => x.p.startsWith("/app/filer-pro/edit/") && x.text === b64), "staged under appHome");
-  const stage = path.join(w.base, "app", "filer-pro", "edit");
+  assert.ok(w.log.writes.some((x) => x.p.startsWith("/app/explorer/edit/") && x.text === b64), "staged under appHome");
+  const stage = path.join(w.base, "app", "explorer", "edit");
   assert.equal(fs.statSync(stage).mode & 0o777, 0o700);
   assert.deepEqual(fs.readdirSync(stage), [], "the save script removed the staged file");
 });
@@ -803,8 +803,8 @@ test("on a machine the staged text goes over scp: no content in any argv, nothin
   assert.equal(w.read("a.txt").toString(), secret);
   const b64 = Buffer.from(secret).toString("base64");
   for (const e of w.log.execs) for (const a of e.args) assert.ok(!a.includes(b64.slice(0, 40)) && !a.includes("r3m0te"), "content in argv");
-  assert.ok(w.log.execs.some((e) => e.args[0] === "/app/mods/filer-pro/bin/transfer.sh" && e.args[1] === "up"), "scp through transfer.sh");
-  assert.deepEqual(fs.readdirSync(path.join(w.base, "app", "filer-pro", "edit")), [], "local staged file removed");
+  assert.ok(w.log.execs.some((e) => e.args[0] === "/app/mods/explorer/bin/transfer.sh" && e.args[1] === "up"), "scp through transfer.sh");
+  assert.deepEqual(fs.readdirSync(path.join(w.base, "app", "explorer", "edit")), [], "local staged file removed");
 });
 
 test("on a machine a failed transfer keeps the buffer and edit mode and removes the local staged file", async () => {
@@ -820,7 +820,7 @@ test("on a machine a failed transfer keeps the buffer and edit mode and removes 
   assert.ok(byId(render(self, w), "files-save"), "still editing");
   assert.equal(lastState(w).value(), "two\n", "buffer kept");
   assert.ok(texts(render(self, w)).some((t) => t.startsWith("Could not copy the text to the machine")));
-  assert.deepEqual(fs.readdirSync(path.join(w.base, "app", "filer-pro", "edit")), [], "local staged file removed");
+  assert.deepEqual(fs.readdirSync(path.join(w.base, "app", "explorer", "edit")), [], "local staged file removed");
 });
 
 
@@ -831,8 +831,8 @@ test("the mirror file name never leaves the unsaved folder, whatever the remote 
     w.put(name, "one\n");
     await editing(w, self, name);
     const m = self.edit.mirrorPath;
-    assert.ok(m.startsWith("/app/filer-pro/unsaved/"), m);
-    assert.match(m.slice("/app/filer-pro/unsaved/".length), /^[A-Za-z0-9]+-[A-Za-z0-9_][A-Za-z0-9._-]*\.txt$/, m);
+    assert.ok(m.startsWith("/app/explorer/unsaved/"), m);
+    assert.match(m.slice("/app/explorer/unsaved/".length), /^[A-Za-z0-9]+-[A-Za-z0-9_][A-Za-z0-9._-]*\.txt$/, m);
     self.leaveEdit();
   }
 });
@@ -955,7 +955,7 @@ test("R2/R5: after a save above 1 MiB in the dialog, a chmod 444 refuses Edit in
   self.pollFull(w.cx);
   await settle(200);
   fs.chmodSync(path.join(w.ROOT, "a.txt"), 0o444);
-  self.reloadOpen(w.cx, { force: true }); // what a covered chmod (filer-pro.changed perms) runs
+  self.reloadOpen(w.cx, { force: true }); // what a covered chmod (explorer.changed perms) runs
   await settle(200);
   assert.deepEqual(self.editCheck, { state: "refused", reason: "No write permission" });
   assert.equal(self.code.value(), BIG);
@@ -995,7 +995,7 @@ test("maximize after a save above 1 MiB: the dialog takes the buffer over withou
   });
   assert.equal(w.log.reads.length, reads, "no readTextFile in the dialog");
   assert.equal(w.log.execs.length, execs, "no exec in the dialog");
-  assert.equal(w.store["filer-pro.fullscreen"].state, "taken");
+  assert.equal(w.store["explorer.fullscreen"].state, "taken");
   self.pollFull(w.cx);
   assert.equal(self.edit, null, "the panel gave its buffer up");
 });
@@ -1007,7 +1007,7 @@ test("a handover that cannot be taken leaves nothing behind: the dialog reads th
   await editing(w, self);
   click(render(self, w), "files-full", w.cx);
   await settle();
-  w.store["filer-pro.handover"] = { ...w.store["filer-pro.handover"], info: { ...w.store["filer-pro.handover"].info, b64: "!!" } };
+  w.store["explorer.handover"] = { ...w.store["explorer.handover"], info: { ...w.store["explorer.handover"].info, b64: "!!" } };
   const d = await openDialogFromPanel(w);
   await inDialog(w, async () => {
     assert.equal(d.edit ?? null, null);
@@ -1021,7 +1021,7 @@ function withPinned(w, self) {
   const lower = path.join(w.base, "lower");
   fs.mkdirSync(lower);
   self.trees.pinned = Object.assign(createTree("pinned"), { context: pinnedContext(lower), root: lower, on: null });
-  w.store["filer-pro.localtree"] = { shown: true, root: lower };
+  w.store["explorer.localtree"] = { shown: true, root: lower };
   return lower;
 }
 

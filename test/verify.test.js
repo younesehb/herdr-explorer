@@ -7,7 +7,7 @@ import { mkTmpSync } from "./tmp-helper.js";
 import {
   MOVE_VERIFY_SCRIPT, VERIFY_MS, VERIFY_LIMIT_S, HASH_MAX_BYTES, verifyArgs, parseMoveVerify, verdict,
   KEPT_UNKNOWN, KEPT_MISMATCH, KEPT_CHANGED, KEPT_NO_HASH,
-} from "../mods/filer-pro/lib/verify.js";
+} from "../mods/explorer/lib/verify.js";
 
 const run = (p, links = "L", max = "1000000000", s = "590", env = {}) =>
   spawnSync("sh", ["-c", MOVE_VERIFY_SCRIPT, "verify", p, links, max, s], { encoding: "utf8", env: { ...process.env, ...env } }).stdout.trim();

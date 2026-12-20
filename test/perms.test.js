@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   parseOctal, formatOctal, formatSymbolic, formatChange, chmodArg, getBit, setBit, specialBits, modeWarnings, canChange,
   parseProbe, parseCount, parseModeOut, mismatchText, insideText, COUNT_LIMIT,
-} from "../mods/filer-pro/lib/perms.js";
+} from "../mods/explorer/lib/perms.js";
 
 test("parseOctal: 3 or 4 digits 0-7 are accepted", () => {
   assert.deepEqual(parseOctal("644"), { ok: true, mode: 0o644 });

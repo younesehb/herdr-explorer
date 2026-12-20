@@ -1,11 +1,11 @@
-// The PDF flow of mods/filer-pro/main.js (zoom, spread, sharper renders) on a fake `this`, with the stubbed host modules
+// The PDF flow of mods/explorer/main.js (zoom, spread, sharper renders) on a fake `this`, with the stubbed host modules
 // of test/main-load.test.js and a fake pdfs loader that records its calls.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import { readFileSync } from "node:fs";
-import * as zoom from "../mods/filer-pro/preview/zoom.js";
-import { bindZoomKeys, ZOOM_KEYS } from "../mods/filer-pro/lib/pdfkeys.js";
+import * as zoom from "../mods/explorer/preview/zoom.js";
+import { bindZoomKeys, ZOOM_KEYS } from "../mods/explorer/lib/pdfkeys.js";
 
 const stub = (names) => names.map((n) => `export const ${n} = (...a) => globalThis.__impl.${n}(...a);`).join("\n");
 const STUBS = {
@@ -17,7 +17,7 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const flush = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); };
 const page = (a, extra = {}) => ({ kind: "pdf", path: `p${a.page}${a.size ?? ""}.png`, page: a.page, pages: 12, ...(a.size ? { size: a.size } : {}), width: 600, height: 800, ...extra });
@@ -29,7 +29,7 @@ function make({ full = true, spread = false, loader } = {}) {
   const calls = [], timers = [];
   const pdfs = { load: async (a) => { calls.push(a); return loader ? loader(a) : page(a); } };
   const cx = { notify() {}, spawn: (fn) => fn(cx), timer: { after: (ms, fn) => timers.push({ ms, fn }) } };
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { context: { fixed: true }, root: "/data", on: null, file: "a.pdf", page: 1, pages: 12, fullView: full, spread, zoom: full ? "page" : "width", previewWidth: 1000, previewHeight: 0,
     pdfs, previewer: zoom, sharp: new Map(), doc2: null, force: false, current: () => true, doc: page({ page: 1 }) });
   return { self, cx, calls, timers, set, store, fire: async () => { timers.splice(0).forEach((x) => x.fn()); await flush(); } };
@@ -50,8 +50,8 @@ test("main.js show(): the zoom stays for the same path and resets for a new path
 });
 
 test("main.js: no remembered spread any more", () => {
-  const src = readFileSync(new URL("../mods/filer-pro/main.js", import.meta.url), "utf8");
-  assert.equal(src.includes("filer-pro.spread"), false);
+  const src = readFileSync(new URL("../mods/explorer/main.js", import.meta.url), "utf8");
+  assert.equal(src.includes("explorer.spread"), false);
   assert.equal(/toggleSpread|"fit"/.test(src), false);
 });
 
@@ -220,7 +220,7 @@ test("zoom keys are bound once per session, each binding on its own", () => {
   const cx = { bind_keys: ([b]) => { if (b.keystroke === "cmd-+") throw new Error("bad spelling"); bound.push(b.keystroke); } };
   const get = (k) => store[k], put = (k, v) => { store[k] = v; };
   assert.equal(bindZoomKeys(cx, get, put, () => 42), ZOOM_KEYS.length - 1);
-  assert.deepEqual(store["filer-pro.zoomkeys"], { at: 42, bound: ZOOM_KEYS.length - 1 });
+  assert.deepEqual(store["explorer.zoomkeys"], { at: 42, bound: ZOOM_KEYS.length - 1 });
   assert.equal(bound.length, ZOOM_KEYS.length - 1, "one failing binding did not drop the rest");
   assert.equal(bindZoomKeys(cx, get, put, () => 43), -1);
   assert.equal(bound.length, ZOOM_KEYS.length - 1, "the second dialog binds nothing");

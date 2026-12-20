@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { group } from "../mods/filer-pro/lib/numbers.js";
+import { group } from "../mods/explorer/lib/numbers.js";
 import { withoutIntl } from "./no-intl.js";
 
 test("group: thousands with commas, without Intl", async () => {

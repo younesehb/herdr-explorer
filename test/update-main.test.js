@@ -1,4 +1,4 @@
-// Runs the update check wiring of mods/filer-pro/main.js (drive() -> updatePass) on a fake host. main.js imports
+// Runs the update check wiring of mods/explorer/main.js (drive() -> updatePass) on a fake host. main.js imports
 // herdr, gpui-kit, gpui-base and fs/promises, which only the host has: a module hook swaps them for stubs that
 // forward to globalThis.__impl (as in main-load.test.js), so the real class is loaded unchanged.
 import { test } from "node:test";
@@ -15,14 +15,14 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 
 // A fake host: files by path, shared values in `store`, fetch answers with `release` (a tag, or null for a 404).
 function host({ config = null, modJson = '{ "place": "none", "version": "1.0.0" }', store = {}, release = "v1.1.0" } = {}) {
   const calls = [], writes = [];
-  const files = { "/app/filer-pro.json": config, "/app/mods/filer-pro/mod.json": modJson };
+  const files = { "/app/explorer.json": config, "/app/mods/explorer/mod.json": modJson };
   globalThis.__impl = {
     appHome: () => "/app", home: () => "/home/u", props: () => ({}),
     readTextFile: async (p) => { if (files[p] == null) throw new Error("ENOENT"); return files[p]; },
@@ -44,24 +44,24 @@ function fakeCx() {
   return { cx, timers, settle };
 }
 
-const panel = () => Object.assign(Object.create(FilerPro.prototype), { jobs: { recover: async () => {}, tick: async () => {}, clearFinished() {} } });
+const panel = () => Object.assign(Object.create(Explorer.prototype), { jobs: { recover: async () => {}, tick: async () => {}, clearFinished() {} } });
 
 test("main.js updatePass: a due check asks GitHub once and stores the result", async () => {
   const h = host();
   const { cx } = fakeCx();
   await panel().updatePass(cx, h.fetch);
   assert.equal(h.calls.length, 1);
-  assert.equal(h.calls[0].url, "https://api.github.com/repos/younesehb/herdr-filerpro/releases/latest");
-  assert.equal(h.store["filer-pro.update"].latest, "v1.1.0");
-  assert.equal(h.store["filer-pro.update"].local, "1.0.0");
+  assert.equal(h.calls[0].url, "https://api.github.com/repos/younesehb/herdr-explorer/releases/latest");
+  assert.equal(h.store["explorer.update"].latest, "v1.1.0");
+  assert.equal(h.store["explorer.update"].local, "1.0.0");
 });
 
 test("main.js updatePass: update_check false sends no request and clears an old hint", async () => {
-  const h = host({ config: '{ "update_check": false }', store: { "filer-pro.update": { at: 1, local: "1.0.0", latest: "v1.1.0" } } });
+  const h = host({ config: '{ "update_check": false }', store: { "explorer.update": { at: 1, local: "1.0.0", latest: "v1.1.0" } } });
   const { cx } = fakeCx();
   await panel().updatePass(cx, h.fetch);
   assert.equal(h.calls.length, 0);
-  assert.equal(h.store["filer-pro.update"], null);
+  assert.equal(h.store["explorer.update"], null);
 });
 
 test("main.js updatePass: no release yet (404) is silent and stored, so the next day asks again", async () => {
@@ -69,7 +69,7 @@ test("main.js updatePass: no release yet (404) is silent and stored, so the next
   const { cx } = fakeCx();
   await panel().updatePass(cx, h.fetch);
   assert.equal(h.calls.length, 1);
-  assert.equal(h.store["filer-pro.update"].latest, null);
+  assert.equal(h.store["explorer.update"].latest, null);
   await panel().updatePass(cx, h.fetch);
   assert.equal(h.calls.length, 1, "not again within 24 h");
 });
@@ -91,12 +91,12 @@ test("main.js drive: the lease holder runs one pass at once, a copy without the 
     panel().drive(cx);
     await settle();
     assert.equal(h.calls.length, 1, "the holder checked on its first beat");
-    assert.ok(h.store["filer-pro.update"]);
+    assert.ok(h.store["explorer.update"]);
     for (const t of timers.filter((t) => t.ms === 2000)) t.fn(cx);
     await settle();
     assert.equal(h.calls.length, 1, "the next beat within the hour does not ask again");
 
-    const other = host({ store: { "filer-pro.lease": { owner: "someone", at: Date.now() } } });
+    const other = host({ store: { "explorer.lease": { owner: "someone", at: Date.now() } } });
     globalThis.fetch = other.fetch;
     const second = fakeCx();
     panel().drive(second.cx);

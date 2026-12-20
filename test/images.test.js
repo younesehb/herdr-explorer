@@ -5,7 +5,7 @@ import { mkTmp } from "./tmp-helper.js";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createImages, sniff, dimensions, cacheKey, evictPlan, fit, MAX_IMAGE, CACHE_LIMIT, DIR, PROBE_SCRIPT, FETCH_LOCAL, FETCH_SSH, sshArgs, LIST_SCRIPT, LOADS, loadDir, stalePlan, clearLoads, resolveFile, previewJob, loadOutcome, LOADS_LIST_SCRIPT } from "../mods/filer-pro/preview/images.js";
+import { createImages, sniff, dimensions, cacheKey, evictPlan, fit, MAX_IMAGE, CACHE_LIMIT, DIR, PROBE_SCRIPT, FETCH_LOCAL, FETCH_SSH, sshArgs, LIST_SCRIPT, LOADS, loadDir, stalePlan, clearLoads, resolveFile, previewJob, loadOutcome, LOADS_LIST_SCRIPT } from "../mods/explorer/preview/images.js";
 
 const APP = "/Users/m/.config/herdr-app";
 const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
@@ -237,7 +237,7 @@ test("svg detection stays linear on hostile headers", async () => {
     const times = heads.map((h) => { const b = Uint8Array.from(h.slice(0, 4096), (c) => c.charCodeAt(0)), t = Date.now(); sniff(b, "svg"); dimensions(b); return Date.now() - t; });
     console.log(JSON.stringify(times));
   });`;
-  const out = await new Promise((resolve) => execFile(process.execPath, ["--input-type=module", "-e", script, new URL("../mods/filer-pro/preview/images.js", import.meta.url).href], { timeout: 20000 }, (err, stdout) => resolve(err ? String(err.killed ? "timeout" : err) : stdout)));
+  const out = await new Promise((resolve) => execFile(process.execPath, ["--input-type=module", "-e", script, new URL("../mods/explorer/preview/images.js", import.meta.url).href], { timeout: 20000 }, (err, stdout) => resolve(err ? String(err.killed ? "timeout" : err) : stdout)));
   const times = out.startsWith("[") ? JSON.parse(out) : [out];
   // A regression is quadratic or worse (seconds, or the 20 s timeout); the limit leaves room for a loaded machine.
   assert.ok(times.every((t) => t < 250), `a header took 250 ms or more: ${times}`);
@@ -262,7 +262,7 @@ test("fit follows the width and never exceeds the original", () => {
 });
 
 test('a PNG opens as an image, not as "Binary file · no text preview"', async () => {
-  const dir = await mkTmp("filer-pro-images-"), app = path.join(dir, "app"), pic = path.join(dir, "pic one.png");
+  const dir = await mkTmp("explorer-images-"), app = path.join(dir, "app"), pic = path.join(dir, "pic one.png");
   try {
     await fs.writeFile(pic, PNG(300, 200));
     await fs.symlink(pic, path.join(dir, "link.png"));
@@ -292,7 +292,7 @@ test('a PNG opens as an image, not as "Binary file · no text preview"', async (
 });
 
 test("a file that changes between probe and copy never enters the cache", async () => {
-  const dir = await mkTmp("filer-pro-images-"), app = path.join(dir, "app"), pic = path.join(dir, "grow.png");
+  const dir = await mkTmp("explorer-images-"), app = path.join(dir, "app"), pic = path.join(dir, "grow.png");
   try {
     await fs.writeFile(pic, PNG(300, 200));
     const calls = [];
@@ -474,7 +474,7 @@ test("more than 100 megapixels: a hint, nothing is copied", async () => {
 // A fake ssh on PATH: ignores its options and the host, runs the script from stdin locally (like "sh -s" remotely)
 // and copies what the script prints to $SEEN, so the test sees every byte that crossed the "wire".
 async function withFakeSsh(fn) {
-  const dir = await mkTmp("filer-pro-ssh-"), oldPath = process.env.PATH;
+  const dir = await mkTmp("explorer-ssh-"), oldPath = process.env.PATH;
   try {
     await fs.writeFile(path.join(dir, "ssh"), '#!/bin/sh\nprintf \'%s\\n\' "$*" > "$SSH_ARGS"\nshift $(( $# - 1 ))\ncase "$1" in "sh -s") ;; *) exit 9 ;; esac\nsh -s | tee "$SEEN"\n', { mode: 0o755 });
     process.env.PATH = `${dir}:${oldPath}`; process.env.SEEN = path.join(dir, "seen"); process.env.SSH_ARGS = path.join(dir, "ssh-args");
@@ -558,7 +558,7 @@ test("all four scripts parse under sh -n", async () => {
 });
 
 test("main.js: images are decided before the text is read (source guard)", async () => {
-  const main = await fs.readFile(new URL("../mods/filer-pro/main.js", import.meta.url), "utf8");
+  const main = await fs.readFile(new URL("../mods/explorer/main.js", import.meta.url), "utf8");
   const show = main.indexOf("  show(path, cx, opts = {}) {"), view = main.indexOf("  viewer(t) {");
   assert.ok(show > 0 && view > show, "show() and viewer() found");
   const branch = main.indexOf('kind === "image"', show), text = main.indexOf("readTextFile(joinPath(root, path)", show);
@@ -572,7 +572,7 @@ test("main.js: images are decided before the text is read (source guard)", async
   const check = main.indexOf("  checkShow(cx) {"), mode = main.indexOf("modeResult(", check);
   const guard = main.indexOf("Images have no source view", check);
   assert.ok(guard > check && guard < mode, "a mode request on an image is answered before modeResult");
-  const index = await fs.readFile(new URL("../mods/filer-pro/preview/index.js", import.meta.url), "utf8");
+  const index = await fs.readFile(new URL("../mods/explorer/preview/index.js", import.meta.url), "utf8");
   assert.match(index, /export \{ createImages \} from "\.\/images\.js"/);
   assert.match(index, /if \(doc\.kind === "image"\) return \[\];/, "no Source button for an image");
 });

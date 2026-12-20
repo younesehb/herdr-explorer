@@ -1,4 +1,4 @@
-// Issue #27 (Upload File…, derived from editor-menu-main.test.js): the editor name in both right-click menus through the real panel (mods/filer-pro/main.js) with stub
+// Issue #27 (Upload File…, derived from editor-menu-main.test.js): the editor name in both right-click menus through the real panel (mods/explorer/main.js) with stub
 // builders and a fake host: the props the panel hands to the popup, the popup drawn from them (label, truncate, dimming),
 // and the click that opens the shown root or the file in the configured editor.
 import { test } from "node:test";
@@ -34,9 +34,9 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
-const { numbers } = await import("../mods/filer-pro/lib/settings.js");
-const { SIZE_SCRIPT, sizeKey } = await import("../mods/filer-pro/lib/sizes.js");
+const Explorer = (await import("../mods/explorer/main.js")).default;
+const { numbers } = await import("../mods/explorer/lib/settings.js");
+const { SIZE_SCRIPT, sizeKey } = await import("../mods/explorer/lib/sizes.js");
 
 const DISK = { "/r": ["a.md:3200"] };
 const host = { requests: [], picks: [], pick: null, shared: {}, notes: [], overlays: [], overlay: null, closed: 0, execs: [], hcs: [], config: null, execFail: null };
@@ -47,7 +47,7 @@ globalThis.__impl = {
   spaces: () => [{ active: true, id: "s1", folder: "/r", machine: null }],
   panes: () => [{ pane: "p1", cwd: "/r", terminal: "t-p1" }],
   focused: () => ({ space: "s1", pane: "p1", terminal: "t-p1", cwd: null }),
-  notify: (n) => host.notes.push(n), readTextFile: async (path) => (path === "/app/filer-pro.json" ? host.config : null), closeOverlay: () => { host.closed++; },
+  notify: (n) => host.notes.push(n), readTextFile: async (path) => (path === "/app/explorer.json" ? host.config : null), closeOverlay: () => { host.closed++; },
   openOverlay: (o) => { host.overlays.push(o); return "ov"; },
   watchFolder: () => new Promise(() => {}),
   hc: async (args) => { host.hcs.push(args); return { code: 0, stdout: JSON.stringify({ machines: [{ name: "box", target: "me@box" }] }), stderr: "" }; },
@@ -70,7 +70,7 @@ const CFG = { ...numbers(null), hide_system_files: true, hide_dotfiles: false, s
 
 async function panel(cfg = {}) {
   Object.assign(host, { config: null, shared: {}, notes: [], overlays: [], overlay: null, closed: 0, execs: [], hcs: [], execFail: null });
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { cfg: { ...CFG, ...cfg }, context: null, saved: new Map(), nav: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null, entries: new Map(), folders: new Set(), pending: new Set(), marks: {} });
   self.refresh(cx);
   await settle();
@@ -79,7 +79,7 @@ async function panel(cfg = {}) {
 // The popup, drawn by a second copy of the mod from props.
 function popup(props) {
   host.overlay = { overlay: "ov", view: "menu", machine: null, root: "/r", path: "/r/a.md", isDir: false, folder: "/r", ...props };
-  const view = Object.create(FilerPro.prototype).render(cx);
+  const view = Object.create(Explorer.prototype).render(cx);
   host.overlay = null;
   return view;
 }
@@ -94,13 +94,13 @@ function findId(el, id) {
 }
 const called = (el, name) => el.calls.filter((c) => c[0] === name).map((c) => c.slice(1));
 const textOf = (el) => (typeof el === "string" ? el : (el?.kids ?? []).map(textOf).join(""));
-const ED = "filer-pro-menu-open-editor";
+const ED = "explorer-menu-open-editor";
 
-FilerPro.prototype.request = async function (r) { host.requests.push(r); };
+Explorer.prototype.request = async function (r) { host.requests.push(r); };
 const rightClick = (el) => called(el, "on_mouse_down").find(([b]) => b === "right")[1]({}, cx);
-const { menuHeight, rootMenuItems, rowMenuItems, rowMenuState } = await import("../mods/filer-pro/lib/menuitems.js");
-const { dropRequest } = await import("../mods/filer-pro/lib/droptarget.js");
-const UP = "filer-pro-menu-upload";
+const { menuHeight, rootMenuItems, rowMenuItems, rowMenuState } = await import("../mods/explorer/lib/menuitems.js");
+const { dropRequest } = await import("../mods/explorer/lib/droptarget.js");
+const UP = "explorer-menu-upload";
 const click = async (view) => { called(findId(view, UP), "on_click")[0][0]({}, cx); await settle(); };
 const fresh = () => { host.requests = []; host.picks = []; host.closed = 0; host.pick = null; };
 
@@ -117,9 +117,9 @@ test("#112 Upload File… and Upload Folder… only in the folder menu of a mach
   assert.equal(findId(rootPopup(), UP), null);
   const m = { machine: "box", root: "/srv", folder: "/srv", path: "/srv/x.md" };
   assert.equal(findId(popup(m), UP), null);
-  assert.equal(findId(popup({ ...m, path: "/srv", isDir: true }), "filer-pro-menu-upload-folder"), null);
+  assert.equal(findId(popup({ ...m, path: "/srv", isDir: true }), "explorer-menu-upload-folder"), null);
   assert.ok(findId(rootPopup({ machine: "box", root: "/srv", folder: "/srv" }), UP));
-  assert.ok(findId(rootPopup({ machine: "box", root: "/srv", folder: "/srv" }), "filer-pro-menu-upload-folder"));
+  assert.ok(findId(rootPopup({ machine: "box", root: "/srv", folder: "/srv" }), "explorer-menu-upload-folder"));
 });
 
 test("pick sends exactly the drop request into the tree's folder", async () => {
@@ -154,34 +154,34 @@ const act = async (view, id) => { called(findId(view, id), "on_click")[0][0]({},
 
 test("#111 Upload to sends the drop request into the upper root, for a row and for the selection", async () => {
   fresh();
-  await act(popup({ path: "/Users/e/a.txt", isDir: false, folder: "/Users/e", root: "/Users/e", uploadTo: "box", uploadDir: "/srv" }), "filer-pro-menu-upload-to");
+  await act(popup({ path: "/Users/e/a.txt", isDir: false, folder: "/Users/e", root: "/Users/e", uploadTo: "box", uploadDir: "/srv" }), "explorer-menu-upload-to");
   assert.deepEqual(host.requests, [dropRequest({ on: "box", root: "/srv", rowPath: null, rowIsDir: false, paths: ["/Users/e/a.txt"] })]);
   assert.equal(host.closed, 1);
   fresh();
   const items = [{ path: "/Users/e/a", isDir: true }, { path: "/Users/e/b.txt", isDir: false }];
-  await act(popup({ path: "/Users/e/a", isDir: true, root: "/Users/e", uploadTo: "box", uploadDir: "/srv", count: 2, items }), "filer-pro-menu-upload-to");
+  await act(popup({ path: "/Users/e/a", isDir: true, root: "/Users/e", uploadTo: "box", uploadDir: "/srv", count: 2, items }), "explorer-menu-upload-to");
   assert.deepEqual(host.requests, [dropRequest({ on: "box", root: "/srv", rowPath: null, rowIsDir: false, paths: ["/Users/e/a", "/Users/e/b.txt"] })]);
 });
 
 test("#111 Download to This Mac downloads into the lower root", async () => {
   fresh();
-  await act(popup({ machine: "box", path: "/srv/x.md", root: "/srv", folder: "/srv", downloadDir: "/Users/e/Down" }), "filer-pro-menu-download-here");
+  await act(popup({ machine: "box", path: "/srv/x.md", root: "/srv", folder: "/srv", downloadDir: "/Users/e/Down" }), "explorer-menu-download-here");
   assert.deepEqual(host.requests, [{ machine: "box", path: "/srv/x.md", dest_dir: "/Users/e/Down" }]);
   fresh();
   const items = [{ path: "/srv/a", isDir: true }, { path: "/srv/b", isDir: false }];
-  await act(popup({ machine: "box", path: "/srv/a", root: "/srv", downloadDir: "/Users/e/Down", count: 2, items }), "filer-pro-menu-download-here");
+  await act(popup({ machine: "box", path: "/srv/a", root: "/srv", downloadDir: "/Users/e/Down", count: 2, items }), "explorer-menu-download-here");
   assert.deepEqual(host.requests, [{ action: "download", machine: "box", paths: ["/srv/a", "/srv/b"], dest_dir: "/Users/e/Down" }]);
 });
 
 test("#111 Upload Folder… picks one folder like a drop; cancel sends nothing", async () => {
   fresh();
   globalThis.__impl.pickFolder = async (o) => { host.picks.push(o); return "/Users/m/dir"; };
-  await act(rootPopup({ machine: "box", folder: "/srv", root: "/srv" }), "filer-pro-menu-upload-folder");
+  await act(rootPopup({ machine: "box", folder: "/srv", root: "/srv" }), "explorer-menu-upload-folder");
   assert.deepEqual(host.picks, [{ prompt: "Upload" }]);
   assert.deepEqual(host.requests, [dropRequest({ on: "box", root: "/srv", rowPath: null, rowIsDir: false, paths: ["/Users/m/dir"] })]);
   fresh();
   globalThis.__impl.pickFolder = async () => null;
-  await act(rootPopup({ machine: "box", folder: "/srv", root: "/srv" }), "filer-pro-menu-upload-folder");
+  await act(rootPopup({ machine: "box", folder: "/srv", root: "/srv" }), "explorer-menu-upload-folder");
   assert.deepEqual(host.requests, []);
   assert.equal(host.closed, 1);
 });
@@ -197,9 +197,9 @@ test("#112 Show in Finder in the folder menu of a local tree reveals the tree's 
   const prev = globalThis.__impl.exec;
   globalThis.__impl.exec = async (cmd, args) => { execs.push([cmd, args]); return { code: 0, stdout: "", stderr: "" }; };
   fresh();
-  await act(rootPopup({ root: "/Users/e/Down", folder: "/Users/e/Down" }), "filer-pro-menu-reveal");
+  await act(rootPopup({ root: "/Users/e/Down", folder: "/Users/e/Down" }), "explorer-menu-reveal");
   globalThis.__impl.exec = prev;
   assert.deepEqual(execs, [["open", ["-R", "/Users/e/Down"]]]);
   assert.equal(host.closed, 1);
-  assert.equal(findId(rootPopup({ machine: "box", root: "/srv", folder: "/srv" }), "filer-pro-menu-reveal"), null);
+  assert.equal(findId(rootPopup({ machine: "box", root: "/srv", folder: "/srv" }), "explorer-menu-reveal"), null);
 });

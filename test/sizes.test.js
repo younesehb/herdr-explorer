@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { mkTmpSync } from "./tmp-helper.js";
 import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
-import { SIZE_SCRIPT, SIZE_GRACE_MS, INCOMPLETE, sizeArgs, sizeNote, parseSizeOutput, parseSize, formatBytes, formatRate, FOLDER_SIZE_MS, CLAIM_MS, TOO_LARGE, busy, sizeKey, parseSizeKey, requestSize, claimSizes, sizeResult, storeSize, dropSizes, sizeCell, sizeDetail } from "../mods/filer-pro/lib/sizes.js";
+import { SIZE_SCRIPT, SIZE_GRACE_MS, INCOMPLETE, sizeArgs, sizeNote, parseSizeOutput, parseSize, formatBytes, formatRate, FOLDER_SIZE_MS, CLAIM_MS, TOO_LARGE, busy, sizeKey, parseSizeKey, requestSize, claimSizes, sizeResult, storeSize, dropSizes, sizeCell, sizeDetail } from "../mods/explorer/lib/sizes.js";
 
 function size(p, cwd) {
   const r = spawnSync("sh", ["-c", SIZE_SCRIPT, "size", p], { encoding: "utf8", cwd });
@@ -246,7 +246,7 @@ test("SIZE_SCRIPT follows a symlinked source path itself", () =>
     assert.equal(size(path.join(dir, "filelink")), "6");
   }));
 
-// Issue #58: Calculate Size through the shared value filer-pro.sizes.
+// Issue #58: Calculate Size through the shared value explorer.sizes.
 test("sizeKey round-trips machine and path", () => {
   assert.deepEqual(parseSizeKey(sizeKey("box", "/a b")), { machine: "box", path: "/a b" });
   assert.deepEqual(parseSizeKey(sizeKey(undefined, "/x")), { machine: null, path: "/x" });

@@ -4,9 +4,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { mkTmp } from "./tmp-helper.js";
-import { isPdf, pageName, parseRender, createPdfs, RENDER_SCRIPT, MAX_PDF_LOCAL, MAX_PDF_REMOTE } from "../mods/filer-pro/preview/pdf.js";
-import { RENDER_TIERS } from "../mods/filer-pro/preview/zoom.js";
-import { evictPlan, cacheKey, DIR, LOADS, loadDir, PROBE_SCRIPT, FETCH_SSH, LIST_SCRIPT } from "../mods/filer-pro/preview/images.js";
+import { isPdf, pageName, parseRender, createPdfs, RENDER_SCRIPT, MAX_PDF_LOCAL, MAX_PDF_REMOTE } from "../mods/explorer/preview/pdf.js";
+import { RENDER_TIERS } from "../mods/explorer/preview/zoom.js";
+import { evictPlan, cacheKey, DIR, LOADS, loadDir, PROBE_SCRIPT, FETCH_SSH, LIST_SCRIPT } from "../mods/explorer/preview/images.js";
 
 const ascii = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
 const KEY = cacheKey({ on: null, path: "/Users/m/doc.pdf", size: 500, mtime: 7 });
@@ -281,7 +281,7 @@ const realExec = (cmd, args) => new Promise((resolve, reject) => {
   execFile(cmd, args, (err, stdout, stderr) => { if (err && err.code === "ENOENT") reject(err); else resolve({ code: err ? (typeof err.code === "number" ? err.code : 1) : 0, stdout, stderr }); });
 });
 test("osascript renders page 2 of a tiny PDF to a 600 x 300 PNG, turns a rotated page and reports broken files", { skip: process.platform !== "darwin" && "macOS only" }, async () => {
-  const dir = await mkTmp("filer-pro-pdf-"), src = path.join(dir, "three.pdf"), out = path.join(dir, "p.png");
+  const dir = await mkTmp("explorer-pdf-"), src = path.join(dir, "three.pdf"), out = path.join(dir, "p.png");
   try {
     await fs.writeFile(src, ["%PDF-1.4", "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj", "2 0 obj << /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >> endobj",
       "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >> endobj", "4 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 150] >> endobj",
@@ -299,7 +299,7 @@ test("osascript renders page 2 of a tiny PDF to a 600 x 300 PNG, turns a rotated
 });
 
 test("osascript renders at size 3072: the longest edge is 3072 px, and a size above 6144 is capped inside the script", { skip: process.platform !== "darwin" && "macOS only" }, async () => {
-  const dir = await mkTmp("filer-pro-pdf-"), src = path.join(dir, "one.pdf"), out = path.join(dir, "big.png");
+  const dir = await mkTmp("explorer-pdf-"), src = path.join(dir, "one.pdf"), out = path.join(dir, "big.png");
   try {
     await fs.writeFile(src, ["%PDF-1.4", "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj", "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
       "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >> endobj", "trailer << /Root 1 0 R >>", ""].join("\n"));
@@ -312,7 +312,7 @@ test("osascript renders at size 3072: the longest edge is 3072 px, and a size ab
 });
 
 test("index.js: the PDF view, the page buttons and largeNote (source guard)", async () => {
-  const index = await fs.readFile(new URL("../mods/filer-pro/preview/index.js", import.meta.url), "utf8");
+  const index = await fs.readFile(new URL("../mods/explorer/preview/index.js", import.meta.url), "utf8");
   assert.match(index, /export \{ createImages \} from "\.\/images\.js";/, "the line test/images.test.js checks stays as it is");
   assert.match(index, /export \{ clearLoads, loadDir, previewJob, loadOutcome, resolveFile \} from "\.\/images\.js";/);
   assert.match(index, /export \{ createPdfs \} from "\.\/pdf\.js";/);
@@ -327,7 +327,7 @@ test("index.js: the PDF view, the page buttons and largeNote (source guard)", as
 });
 
 test("main.js: PDFs are decided before the text is read, Load starts a quiet job, pages and force reach the dialog (source guard)", async () => {
-  const main = await fs.readFile(new URL("../mods/filer-pro/main.js", import.meta.url), "utf8");
+  const main = await fs.readFile(new URL("../mods/explorer/main.js", import.meta.url), "utf8");
   const show = main.indexOf("  show(path, cx, opts = {}) {"), view = main.indexOf("  viewer(t) {");
   assert.ok(show > 0 && view > show);
   const branch = main.indexOf('kind === "pdf"', show), text = main.indexOf("readTextFile(joinPath(root, path)", show);
@@ -349,7 +349,7 @@ test("main.js: PDFs are decided before the text is read, Load starts a quiet job
   assert.ok(main.includes("loadOutcome(j)") && main.includes('"Loading… · progress in the transfers bar"'));
   assert.ok(main.includes('"PDFs have no source view"') && main.includes('"Images have no source view"'));
   assert.ok(main.includes('"Loading PDF…"') && main.includes('"Loading image…"'));
-  assert.match(main, /openOverlay\(\{\s*mod: "filer-pro",\s*props: \{\s*view: "file",[^}]*page: this\.page, pages: this\.pages, force: this\.force[^}]*\}/, "the dialog gets page, pages and force");
+  assert.match(main, /openOverlay\(\{\s*mod: "explorer",\s*props: \{\s*view: "file",[^}]*page: this\.page, pages: this\.pages, force: this\.force[^}]*\}/, "the dialog gets page, pages and force");
   assert.match(main, /this\.show\(props\(\)\.path, cx, \{ mode: props\(\)\.mode, page: props\(\)\.page, pages: props\(\)\.pages, force: props\(\)\.force \}\)/);
   const loadText = main.indexOf("if (this.loader)", view), pic = main.indexOf('this.doc.kind === "pdf"', view), code = main.indexOf("if (!this.code)", view);
   assert.ok(loadText > 0 && loadText < pic && pic < code, "viewer: Load hint, then the page, then the loading text");

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadConfig } from "../mods/filer-pro/lib/config.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
+import { loadConfig } from "../mods/explorer/lib/config.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
 
 const home = () => "/home/u";
 const appHome = () => "/home/u/.config/herdr-app";
-const reader = (text) => async (p) => (p === "/home/u/.config/herdr-app/filer-pro.json" ? text : null);
+const reader = (text) => async (p) => (p === "/home/u/.config/herdr-app/explorer.json" ? text : null);
 
 test("tilde expands to home", async () => {
   assert.equal((await loadConfig(reader('{"download_folder":"~/x"}'), appHome, home)).download_folder, "/home/u/x");

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rowMenuItems, rowMenuState, rootMenuItems, menuHeight, MENU_WIDTH } from "../mods/filer-pro/lib/menuitems.js";
+import { rowMenuItems, rowMenuState, rootMenuItems, menuHeight, MENU_WIDTH } from "../mods/explorer/lib/menuitems.js";
 const on = { paste: { enabled: true, reason: null } }, off = { paste: { enabled: false, reason: "Nothing to paste" } };
 test("row menu of a file on a machine lists fifteen entries in five groups, Open first and Delete last", () => {
   const items = rowMenuItems({ ...on, remote: true });
@@ -12,21 +12,21 @@ test("row menu of a file on a machine lists fifteen entries in five groups, Open
     "open", "open_preview", "open_editor", "edit_terminal", "reveal", "select_files", "|", "download", "download_to", "|", "copy", "cut", "|",
     "copy_path", "copy_relative_path", "|", "rename", "permissions", "delete",
   ]);
-  assert.equal(items.find((i) => i.action === "open_preview").id, "filer-pro-menu-open-preview");
-  assert.equal(items.find((i) => i.action === "copy_relative_path").id, "filer-pro-menu-copy-relative-path");
-  assert.equal(items.find((i) => i.action === "cut").id, "filer-pro-menu-cut");
-  assert.equal(items.find((i) => i.action === "open_editor").id, "filer-pro-menu-open-editor");
-  assert.equal(items.find((i) => i.action === "edit_terminal").id, "filer-pro-menu-edit-terminal");
+  assert.equal(items.find((i) => i.action === "open_preview").id, "explorer-menu-open-preview");
+  assert.equal(items.find((i) => i.action === "copy_relative_path").id, "explorer-menu-copy-relative-path");
+  assert.equal(items.find((i) => i.action === "cut").id, "explorer-menu-cut");
+  assert.equal(items.find((i) => i.action === "open_editor").id, "explorer-menu-open-editor");
+  assert.equal(items.find((i) => i.action === "edit_terminal").id, "explorer-menu-edit-terminal");
   assert.ok(items.filter((i) => !i.separator && i.action !== "reveal").every((i) => i.enabled === true));
 });
 test("#112 folder menu: New Folder… and Paste, then Show in Finder (local), Open in <editor> and Select Files, then Show Hidden Files; no Settings…", () => {
   const map = (items) => items.map((i) => (i.separator ? "|" : [i.id, i.label, i.action, i.enabled]));
   assert.deepEqual(map(rootMenuItems({ ...on, editor: "VS Code" })), [
-    ["filer-pro-menu-new-folder", "New Folder…", "new_folder", true], ["filer-pro-menu-paste", "Paste", "paste", true], "|",
-    ["filer-pro-menu-reveal", "Show in Finder", "reveal", true],
-    ["filer-pro-menu-open-editor", "Open in VS Code", "open_editor", true],
-    ["filer-pro-menu-select-files", "Select Files", "select_files", true], "|",
-    ["filer-pro-menu-toggle-hidden", "Show Hidden Files", "toggle_hidden", true],
+    ["explorer-menu-new-folder", "New Folder…", "new_folder", true], ["explorer-menu-paste", "Paste", "paste", true], "|",
+    ["explorer-menu-reveal", "Show in Finder", "reveal", true],
+    ["explorer-menu-open-editor", "Open in VS Code", "open_editor", true],
+    ["explorer-menu-select-files", "Select Files", "select_files", true], "|",
+    ["explorer-menu-toggle-hidden", "Show Hidden Files", "toggle_hidden", true],
   ]);
   const dim = map(rootMenuItems({ ...on, editor: "VS Code", editorFolder: false }));
   assert.equal(dim[4][3], false);
@@ -43,7 +43,7 @@ test("#112 Show Hidden Files is checked while hide_dotfiles is off", () => {
 });
 test("the row entry names the configured editor", () => {
   const e = (state) => rowMenuItems(state)[2];
-  assert.deepEqual([e({ ...on, editor: "VS Code" }).id, e({ ...on, editor: "VS Code" }).label], ["filer-pro-menu-open-editor", "Open in VS Code"]);
+  assert.deepEqual([e({ ...on, editor: "VS Code" }).id, e({ ...on, editor: "VS Code" }).label], ["explorer-menu-open-editor", "Open in VS Code"]);
   assert.equal(e({ ...on, editor: "Sublime Text Development Build" }).label, "Open in Sublime Text Development Build");
   assert.equal(e(on).label, "Open in Editor");
 });
@@ -106,7 +106,7 @@ test("Permissions… sits between Rename… and Delete…, for files and folders
     const items = rowMenuItems(state).filter((i) => !i.separator);
     const i = items.findIndex((x) => x.action === "permissions");
     assert.deepEqual(items.slice(i - 1, i + 2).map((x) => x.action), ["rename", "permissions", "delete"]);
-    assert.equal(items[i].id, "filer-pro-menu-permissions");
+    assert.equal(items[i].id, "explorer-menu-permissions");
     assert.equal(items[i].enabled, true);
   }
 });
@@ -124,7 +124,7 @@ test("Calculate Size is in the first group for folders and packages only, with i
   const folder = rowMenuItems({ ...on, isDir: true });
   assert.deepEqual(folder.slice(0, 8).map((i) => (i.separator ? "|" : i.action)), ["open", "open_preview", "open_editor", "edit_terminal", "reveal", "show_as_root", "calculate_size", "select_files"]);
   const calc = folder.find((i) => i.action === "calculate_size");
-  assert.deepEqual([calc.id, calc.label, calc.enabled, calc.detail], ["filer-pro-menu-calculate-size", "Calculate Size", true, null]);
+  assert.deepEqual([calc.id, calc.label, calc.enabled, calc.detail], ["explorer-menu-calculate-size", "Calculate Size", true, null]);
   assert.equal(rowMenuItems(on).some((i) => i.action === "calculate_size"), false, "not on a file");
   const pkg = rowMenuItems({ ...on, isDir: true, bundle: true });
   assert.deepEqual(pkg.slice(5, 7).map((i) => i.action), ["package_contents", "calculate_size"]);
@@ -148,8 +148,8 @@ test("extract entries: an archive gets its own group between Download and Copy, 
     assert.deepEqual(s.slice(i, i + want.length), want);
     assert.equal(items.find((e) => e.action === "extract_here").label, "Extract Here");
     assert.equal(items.find((e) => e.action === "extract_to").label, 'Extract to "photos/"');
-    assert.equal(items.find((e) => e.action === "extract_here").id, "filer-pro-menu-extract-here");
-    assert.equal(items.find((e) => e.action === "extract_to").id, "filer-pro-menu-extract-to");
+    assert.equal(items.find((e) => e.action === "extract_here").id, "explorer-menu-extract-here");
+    assert.equal(items.find((e) => e.action === "extract_to").id, "explorer-menu-extract-to");
     assert.ok(items.filter((e) => e.action?.startsWith("extract")).every((e) => e.enabled === true));
   }
 });
@@ -182,7 +182,7 @@ test("Select Files closes the first group of the row menu and follows Paste in t
   const pkg = actions(rowMenuItems({ ...on, isDir: true, bundle: true }));
   assert.equal(pkg[pkg.indexOf("calculate_size") + 1], "select_files");
   assert.deepEqual(actions(rootMenuItems(on)), ["new_folder", "paste", "|", "reveal", "open_editor", "select_files", "|", "toggle_hidden"]);
-  assert.equal(rowMenuItems(on).find((i) => i.action === "select_files").id, "filer-pro-menu-select-files");
+  assert.equal(rowMenuItems(on).find((i) => i.action === "select_files").id, "explorer-menu-select-files");
   assert.equal(rowMenuItems(on).find((i) => i.action === "select_files").enabled, true);
 });
 
@@ -203,7 +203,7 @@ test("#99 several rows: the short menu with eight entries, labels carry the coun
   assert.deepEqual(items.filter((i) => !i.separator).map((i) => i.label), [
     "Download 3 Items", "Download 3 Items to…", "Copy 3 Items", "Cut 3 Items", "Paste", "Copy 3 Paths", "Delete 3 Items…", "Clear Selection",
   ]);
-  assert.equal(items.at(-1).id, "filer-pro-menu-clear-selection");
+  assert.equal(items.at(-1).id, "explorer-menu-clear-selection");
   assert.equal(menuHeight(items), 264);
   assert.equal(rowMenuItems({ ...off, count: 3 }).find((i) => i.action === "paste").enabled, false);
   assert.equal(rowMenuItems({ ...on, count: 3 }).find((i) => i.action === "paste").enabled, true);

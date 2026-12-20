@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
-import { createJobs } from "../mods/filer-pro/lib/jobs.js";
+import { createJobs } from "../mods/explorer/lib/jobs.js";
 import { createFake } from "./fake/herdr.js";
 import { mkTmp, mkTmpSync } from "./tmp-helper.js";
-import { parseRequest, claim, resultText, handleRequest, closeAnswer, panelPlan, openResult, modeResult, askPanel, answerShow, runTransfers } from "../mods/filer-pro/lib/requests.js";
+import { parseRequest, claim, resultText, handleRequest, closeAnswer, panelPlan, openResult, modeResult, askPanel, answerShow, runTransfers } from "../mods/explorer/lib/requests.js";
 
 test("parseRequest: valid actions", () => {
   assert.deepEqual(parseRequest('{"action":"download","machine":"box","path":"/a/b","conflict":"replace"}'),
@@ -74,7 +74,7 @@ function deps(over = {}) {
 const dl = (x = {}) => ({ action: "download", machine: "box", path: "/srv/a", ...x });
 
 test("status lists jobs", async () => {
-  const d = deps({ store: { "filer-pro.jobs": { j1: { id: "j1" } } } });
+  const d = deps({ store: { "explorer.jobs": { j1: { id: "j1" } } } });
   assert.deepEqual(await handleRequest({ action: "status" }, d), { ok: true, jobs: [{ id: "j1" }] });
 });
 test("cancel calls jobs.cancel", async () => {
@@ -210,16 +210,16 @@ test("upload of three existing files: one question for all, three replace starts
   assert.deepEqual(starts.map((a) => [a.direction, a.choice]), [["up", "replace"], ["up", "replace"], ["up", "replace"]]);
   assert.equal(r.jobs.length, 3);
 });
-test("answer sets filer-pro.answer with pending batch", async () => {
-  const d = deps({ store: { "filer-pro.pending": { batch: "b1" } } });
+test("answer sets explorer.answer with pending batch", async () => {
+  const d = deps({ store: { "explorer.pending": { batch: "b1" } } });
   assert.deepEqual(await handleRequest({ action: "answer", choice: "replace", apply_to_all: true }, d), { ok: true });
-  assert.deepEqual(d.store["filer-pro.answer"], { batch: "b1", choice: "replace", apply_to_all: true });
+  assert.deepEqual(d.store["explorer.answer"], { batch: "b1", choice: "replace", apply_to_all: true });
   const e = deps();
   await handleRequest({ action: "answer", choice: "cancel", apply_to_all: false }, e);
-  assert.equal(e.store["filer-pro.answer"].batch, null);
+  assert.equal(e.store["explorer.answer"].batch, null);
 });
 
-import { processRequest } from "../mods/filer-pro/lib/requests.js";
+import { processRequest } from "../mods/explorer/lib/requests.js";
 
 function io(over = {}) {
   const log = { written: [], removed: [] };
@@ -446,16 +446,16 @@ test("resultText carries path, trashed and trash_path", () => {
 test("clip stores the clipboard", async () => {
   const d = deps();
   assert.deepEqual(await handleRequest({ action: "clip", machine: "box", path: "/srv/a", is_dir: false }, d), { ok: true });
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 777 });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 777 });
   await handleRequest({ action: "clip", path: "/Users/m/a", is_dir: true }, d);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: null, items: [{ path: "/Users/m/a", isDir: true }], at: 777 });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: null, items: [{ path: "/Users/m/a", isDir: true }], at: 777 });
   await handleRequest({ action: "clip", items: [{ path: "/Users/m/a", is_dir: true }, { path: "/Users/m/b", is_dir: false }], cut: true }, d);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: null, items: [{ path: "/Users/m/a", isDir: true }, { path: "/Users/m/b", isDir: false }], at: 777, cut: true });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: null, items: [{ path: "/Users/m/a", isDir: true }, { path: "/Users/m/b", isDir: false }], at: 777, cut: true });
 });
 
 test("paste: nothing copied, cross machine, and the four directions through runTransfers", async () => {
   assert.deepEqual(await handleRequest({ action: "paste", folder: "/in" }, deps()), { ok: false, error: "Nothing to paste" });
-  const clip = (machine, path) => ({ "filer-pro.clipboard": { machine, path, isDir: false, at: 1 } });
+  const clip = (machine, path) => ({ "explorer.clipboard": { machine, path, isDir: false, at: 1 } });
   assert.deepEqual(await handleRequest({ action: "paste", machine: "other", folder: "/in", conflict: "keep_both" }, deps({ store: clip("box", "/srv/a"), answers: [{ choice: "copy" }] })), { ok: true, jobs: [{ id: "j1" }] });
   const cases = [
     [clip(null, "/Users/m/a"), {}, { direction: "local", machine: null }],
@@ -471,18 +471,18 @@ test("paste: nothing copied, cross machine, and the four directions through runT
     assert.equal(start.direction, want.direction);
     assert.equal(start.machine, want.machine);
     assert.equal(start.destDir, "/in");
-    assert.equal(start.src, store["filer-pro.clipboard"].path);
+    assert.equal(start.src, store["explorer.clipboard"].path);
   }
 });
 
 test("paste with a stale clipboard reports the inspect error and starts nothing", async () => {
-  const d = deps({ store: { "filer-pro.clipboard": { machine: null, path: "/Users/m/gone", isDir: false, at: 1 } }, info: { error: "No such file or folder: /Users/m/gone" } });
+  const d = deps({ store: { "explorer.clipboard": { machine: null, path: "/Users/m/gone", isDir: false, at: 1 } }, info: { error: "No such file or folder: /Users/m/gone" } });
   assert.deepEqual(await handleRequest({ action: "paste", folder: "/in" }, d), { ok: false, error: "No such file or folder: /Users/m/gone", errors: [{ path: "/Users/m/gone", error: "No such file or folder: /Users/m/gone" }] });
   assert.equal(d.calls.some((c) => c[0] === "start"), false);
 });
 
 test("paste into the folder of the copied file asks the conflict dialog like a drop", async () => {
-  const d = deps({ store: { "filer-pro.clipboard": { machine: null, path: "/Users/m/a.txt", isDir: false, at: 1 } }, info: { name: "a.txt", exists: true }, answers: [{ choice: "keep_both" }] });
+  const d = deps({ store: { "explorer.clipboard": { machine: null, path: "/Users/m/a.txt", isDir: false, at: 1 } }, info: { name: "a.txt", exists: true }, answers: [{ choice: "keep_both" }] });
   assert.deepEqual(await handleRequest({ action: "paste", folder: "/Users/m" }, d), { ok: true, jobs: [{ id: "j1" }] });
   assert.deepEqual(d.asked[0].choices, ["replace", "keep_both", "cancel"]);
   assert.equal(d.calls.at(-1)[1].choice, "keep_both");
@@ -492,10 +492,10 @@ test("rename passes through fileOps and signals the tree", async () => {
   const d = deps();
   assert.deepEqual(await handleRequest({ action: "rename", machine: "box", path: "/srv/a", root: "/srv", name: "b" }, d), { ok: true, path: "/srv/b" });
   assert.deepEqual(d.fileOpsCalls[0], ["rename", { on: "box", path: "/srv/a", root: "/srv", name: "b" }]);
-  assert.deepEqual(d.store["filer-pro.changed"], { at: 777 });
+  assert.deepEqual(d.store["explorer.changed"], { at: 777 });
   const e = deps({ fileOpsError: '"b" already exists' });
   assert.deepEqual(await handleRequest({ action: "rename", path: "/Users/m/a", root: "/Users/m", name: "b" }, e), { ok: false, error: '"b" already exists' });
-  assert.deepEqual(e.store["filer-pro.changed"], { at: 777 }, "a failure signals too: on a machine it may still have happened (#31)");
+  assert.deepEqual(e.store["explorer.changed"], { at: 777 }, "a failure signals too: on a machine it may still have happened (#31)");
 });
 
 test("delete: check first, then the dialog unless confirm, then remove", async () => {
@@ -503,14 +503,14 @@ test("delete: check first, then the dialog unless confirm, then remove", async (
   assert.deepEqual(await handleRequest({ action: "delete", path: "/Users/m/x/a.txt", root: "/Users/m/x", confirm: false }, d), { ok: true, trashed: true, trash_path: "/Users/m/.Trash/a.txt", name: "a.txt", isDir: false });
   assert.deepEqual(d.asked[0], { batch: "b1#1", item: { name: "a.txt", isDir: false, path: "/Users/m/x/a.txt", machine: null, trash: true }, choices: ["delete", "cancel"], remaining: 1 });
   assert.deepEqual(d.fileOpsCalls.map((c) => c[0]), ["check", "remove"]);
-  assert.deepEqual(d.store["filer-pro.changed"], { at: 777 });
+  assert.deepEqual(d.store["explorer.changed"], { at: 777 });
   const c = deps({ answers: [{ choice: "cancel" }] });
   assert.deepEqual(await handleRequest({ action: "delete", machine: "box", path: "/srv/d", root: "/srv", confirm: false }, c), { ok: false, error: "Cancelled" });
   assert.equal(c.asked[0].item.trash, false);
   assert.equal(c.asked[0].item.machine, "box");
   assert.equal(c.asked[0].item.isDir, true);
   assert.equal(c.fileOpsCalls.some((x) => x[0] === "remove"), false);
-  assert.equal(c.store["filer-pro.changed"], undefined);
+  assert.equal(c.store["explorer.changed"], undefined);
   const k = deps();
   assert.deepEqual(await handleRequest({ action: "delete", machine: "box", path: "/srv/d", root: "/srv", confirm: true }, k), { ok: true, trashed: false, name: "d", isDir: true });
   assert.equal(k.asked.length, 0);
@@ -594,14 +594,14 @@ test("askPanel: posts the request for the panel copies and returns the answer of
   const sleep = bus.sleep;
   bus.sleep = async (ms) => {
     await sleep(ms);
-    const s = bus.store["filer-pro.show"];
+    const s = bus.store["explorer.show"];
     assert.deepEqual(s, { id: "s1", action: "open", on: "box", path: "/srv/a.md", mode: "source" });
     answerShow(bus, s.id, false, { ok: false, error: "Not below the shown folder: /other" }); // another copy
     answerShow(bus, s.id, true, { ok: true, shown: "/srv/a.md", mode: "source" });
     answerShow(bus, s.id, false, { ok: false, error: "late miss" }); // never overwrites a hit
   };
   assert.deepEqual(await handleRequest({ action: "open", machine: "box", path: "/srv/a.md", mode: "source" }, bus), { ok: true, shown: "/srv/a.md", mode: "source" });
-  assert.equal(bus.store["filer-pro.show"], null);
+  assert.equal(bus.store["explorer.show"], null);
 });
 
 test("askPanel: no hit in time gives the miss, no answer at all says the panel is not open", async () => {
@@ -610,9 +610,9 @@ test("askPanel: no hit in time gives the miss, no answer at all says the panel i
   miss.sleep = async (ms) => { await sleep(ms); answerShow(miss, "s1", false, { ok: false, error: "Not below the shown folder: /x" }); };
   assert.deepEqual(await askPanel({ action: "mode", mode: "preview" }, miss), { ok: false, error: "Not below the shown folder: /x" });
   const none = panelBus();
-  assert.deepEqual(await askPanel({ action: "mode", mode: "preview" }, none), { ok: false, error: "The Filer Pro panel is not open" });
+  assert.deepEqual(await askPanel({ action: "mode", mode: "preview" }, none), { ok: false, error: "The Herdr Explorer panel is not open" });
   assert.ok(none.now() >= 3000);
-  assert.equal(none.store["filer-pro.show"], null);
+  assert.equal(none.store["explorer.show"], null);
 });
 
 test("askPanel: a copy that took the request (answer without result) is waited for while the file loads", async () => {
@@ -637,17 +637,17 @@ test("mkdir passes through fileOps, signals the tree and asks it to open the par
   const d = deps();
   assert.deepEqual(await handleRequest({ action: "mkdir", machine: "box", path: "/srv/in", name: "n" }, d), { ok: true, path: "/srv/in/n" });
   assert.deepEqual(d.fileOpsCalls[0], ["mkdir", { on: "box", path: "/srv/in", name: "n" }]);
-  assert.deepEqual(d.store["filer-pro.changed"], { at: 777, expand: { machine: "box", folder: "/srv/in" } });
+  assert.deepEqual(d.store["explorer.changed"], { at: 777, expand: { machine: "box", folder: "/srv/in" } });
   const e = deps({ fileOpsError: 'An item named "n" already exists' });
   assert.deepEqual(await handleRequest({ action: "mkdir", path: "/Users/m/a", name: "n" }, e), { ok: false, error: 'An item named "n" already exists' });
-  assert.deepEqual(e.store["filer-pro.changed"], { at: 777 }, "a failure signals too, without opening the parent");
+  assert.deepEqual(e.store["explorer.changed"], { at: 777 }, "a failure signals too, without opening the parent");
 });
 
 // ---- delete against the real file system (only inside a throw-away folder below tmp/ of the repo)
 test("delete: a link in the path bent while the dialog is open never deletes the other target", async (t) => {
   const fs = await import("node:fs"), path = await import("node:path");
   const { spawnSync } = await import("node:child_process");
-  const { createFileOps } = await import("../mods/filer-pro/lib/fileops.js");
+  const { createFileOps } = await import("../mods/explorer/lib/fileops.js");
   const d = fs.realpathSync(mkTmpSync("delete-race-"));
   t.after(() => fs.rmSync(d, { recursive: true, force: true }));
   for (const rel of ["rel1", "rel2"]) { fs.mkdirSync(`${d}/${rel}/logs`, { recursive: true }); fs.writeFileSync(`${d}/${rel}/logs/f`, rel); }
@@ -682,15 +682,15 @@ test("delete: a link in the path bent while the dialog is open never deletes the
   assert.equal(fs.readFileSync(`${d}/rel1/logs/f`, "utf8"), "rel1");
 });
 
-test("askPanel: at the end it clears only its own filer-pro.show, never a later request's", async () => {
+test("askPanel: at the end it clears only its own explorer.show, never a later request's", async () => {
   const bus = panelBus();
   const sleep = bus.sleep;
   bus.sleep = async (ms) => {
     await sleep(ms);
-    if (bus.now() === 200) bus.store["filer-pro.show"] = { id: "other", action: "mode", mode: "source" }; // a second request
+    if (bus.now() === 200) bus.store["explorer.show"] = { id: "other", action: "mode", mode: "source" }; // a second request
   };
-  assert.deepEqual(await askPanel({ action: "mode", mode: "preview" }, bus), { ok: false, error: "The Filer Pro panel is not open" });
-  assert.deepEqual(bus.store["filer-pro.show"], { id: "other", action: "mode", mode: "source" });
+  assert.deepEqual(await askPanel({ action: "mode", mode: "preview" }, bus), { ok: false, error: "The Herdr Explorer panel is not open" });
+  assert.deepEqual(bus.store["explorer.show"], { id: "other", action: "mode", mode: "source" });
 });
 
 // Issue #14: spelling of request paths ("." / ".." / "//" refused, "/" allowed as a folder).
@@ -732,7 +732,7 @@ test("resultText passes moved, noop and warning", () => {
   assert.equal(resultText({ ok: true, noop: true }), '{\n  "ok": true,\n  "noop": true\n}');
 });
 
-const cut = (machine, path, isDir = false) => ({ "filer-pro.clipboard": { machine, path, isDir, at: 1, cut: true } });
+const cut = (machine, path, isDir = false) => ({ "explorer.clipboard": { machine, path, isDir, at: 1, cut: true } });
 const found = (o = {}) => ({ ok: true, src: "/srv/real/a", name: "a", isDir: false, destDir: "/srv/in", dest: "/srv/in/a", exists: false, destIsDir: false, replaceError: null, ...o });
 const item = (o = {}) => ({ name: "a", isDir: false, path: "/srv/real/a", machine: "box", trash: false, action: "move", direction: "remote", destDir: "/srv/in", destIsDir: false, ...o });
 const paste = (extra = {}) => ({ action: "paste", machine: "box", folder: "/srv/in", root: "/srv", ...extra });
@@ -740,9 +740,9 @@ const paste = (extra = {}) => ({ action: "paste", machine: "box", folder: "/srv/
 test("clip with cut stores the mark, clip without clears it", async () => {
   const d = deps();
   await handleRequest({ action: "clip", machine: "box", path: "/srv/a", is_dir: false, cut: true }, d);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 777, cut: true });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 777, cut: true });
   await handleRequest({ action: "clip", machine: "box", path: "/srv/a", is_dir: false }, d);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 777 });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 777 });
 });
 test("paste after a Cut without root on another side is refused and starts nothing", async () => {
   for (const [store, extra] of [[cut("box", "/srv/a"), { machine: undefined }], [cut("box", "/srv/a"), { machine: "other" }], [cut(null, "/Users/me/a"), { machine: "box" }]]) {
@@ -760,23 +760,23 @@ test("move: inspect, then move with the physical paths as expect; clipboard clea
   const d = deps({ store: cut("box", "/srv/a"), inspect: found() });
   assert.deepEqual(await handleRequest(paste(), d), { ok: true, moved: true, path: "/srv/in/a", name: "a", isDir: false });
   assert.deepEqual(d.fileOpsCalls, [["inspectMove", { on: "box", src: "/srv/a", destDir: "/srv/in", root: "/srv" }], ["move", { on: "box", src: "/srv/a", destDir: "/srv/in", root: "/srv", choice: "new", expect: "/srv/real/a", expectDest: "/srv/in/a", reserved: [] }]]);
-  assert.equal(d.store["filer-pro.clipboard"], null); assert.deepEqual(d.store["filer-pro.changed"], { at: 777 }); assert.deepEqual(d.asked, []);
+  assert.equal(d.store["explorer.clipboard"], null); assert.deepEqual(d.store["explorer.changed"], { at: 777 }); assert.deepEqual(d.asked, []);
 });
 test("the clipboard is only cleared when it is still the same entry", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: found() });
-  d.fileOps.move = async (a) => { d.store["filer-pro.clipboard"] = { machine: "box", path: "/srv/z", isDir: false, at: 9, cut: true }; return { ok: true, moved: true, path: "/srv/in/a", name: "a", isDir: false }; };
+  d.fileOps.move = async (a) => { d.store["explorer.clipboard"] = { machine: "box", path: "/srv/z", isDir: false, at: 9, cut: true }; return { ok: true, moved: true, path: "/srv/in/a", name: "a", isDir: false }; };
   assert.equal((await handleRequest(paste(), d)).ok, true);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: "box", path: "/srv/z", isDir: false, at: 9, cut: true });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: "box", path: "/srv/z", isDir: false, at: 9, cut: true });
 });
 test("move to same folder is no-op without dialog; the clipboard stays", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: { ok: true, noop: true, src: "/srv/real/a" } });
   assert.deepEqual(await handleRequest(paste({ folder: "/srv" }), d), { ok: true, noop: true });
-  assert.equal(d.fileOpsCalls.length, 1); assert.deepEqual(d.store["filer-pro.clipboard"], cut("box", "/srv/a")["filer-pro.clipboard"]); assert.equal(d.store["filer-pro.changed"], undefined);
+  assert.equal(d.fileOpsCalls.length, 1); assert.deepEqual(d.store["explorer.clipboard"], cut("box", "/srv/a")["explorer.clipboard"]); assert.equal(d.store["explorer.changed"], undefined);
 });
 test("paste after the source vanished reports no such file", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: { ok: false, error: "No such file or folder: /srv/a" } });
   assert.deepEqual(await handleRequest(paste(), d), { ok: false, error: "No such file or folder: /srv/a" });
-  assert.equal(d.fileOpsCalls.length, 1); assert.ok(d.store["filer-pro.clipboard"]);
+  assert.equal(d.fileOpsCalls.length, 1); assert.ok(d.store["explorer.clipboard"]);
 });
 test("move conflict asks replace, keep both, cancel with a move item", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: found({ exists: true, destIsDir: true }), answers: [{ choice: "keep_both" }] });
@@ -785,12 +785,12 @@ test("move conflict asks replace, keep both, cancel with a move item", async () 
   assert.equal(d.fileOpsCalls[1][1].choice, "keep_both");
   const l = deps({ store: cut(null, "/Users/me/a"), inspect: found({ exists: true }), answers: [{ choice: "cancel" }] });
   assert.deepEqual(await handleRequest({ action: "paste", folder: "/srv/in", root: "/srv" }, l), { ok: false, error: "Cancelled" });
-  assert.deepEqual(l.asked[0].item, item({ machine: null, trash: true, direction: "local" })); assert.equal(l.fileOpsCalls.length, 1); assert.ok(l.store["filer-pro.clipboard"]);
+  assert.deepEqual(l.asked[0].item, item({ machine: null, trash: true, direction: "local" })); assert.equal(l.fileOpsCalls.length, 1); assert.ok(l.store["explorer.clipboard"]);
 });
 test("conflict answers the move dialog up front: merge is cancel (#99), cancel only when the target exists, keep_both without target moves as new", async () => {
   let d = deps({ store: cut("box", "/srv/a"), inspect: found({ exists: true }) });
   assert.deepEqual(await handleRequest(paste({ conflict: "merge" }), d), { ok: false, error: "Cancelled" });
-  assert.deepEqual(d.asked, []); assert.equal(d.fileOpsCalls.length, 1); assert.ok(d.store["filer-pro.clipboard"]);
+  assert.deepEqual(d.asked, []); assert.equal(d.fileOpsCalls.length, 1); assert.ok(d.store["explorer.clipboard"]);
   d = deps({ store: cut("box", "/srv/a"), inspect: found({ exists: true }) });
   assert.deepEqual(await handleRequest(paste({ conflict: "cancel" }), d), { ok: false, error: "Cancelled" }); assert.equal(d.fileOpsCalls.length, 1);
   for (const conflict of ["cancel", "keep_both", "replace"]) {
@@ -810,7 +810,7 @@ test("move replace on a target with a replaceError is refused before moving, kee
 });
 test("move keep both skips names reserved by running jobs", async () => {
   const jobs = { j1: { state: "running", direction: "remote", machine: "box", destDir: "/srv/in", dest: "/srv/in/a-1" }, j2: { state: "running", direction: "up", machine: "box", destDir: "/srv/in", dest: "/srv/in/a-2" }, j3: { state: "running", direction: "local", machine: null, destDir: "/srv/in", dest: "/srv/in/a-3" }, j4: { state: "done", direction: "remote", machine: "box", destDir: "/srv/in", dest: "/srv/in/a-4" }, j5: { state: "running", direction: "remote", machine: "box", destDir: "/srv/other", dest: "/srv/other/a-5" } };
-  const d = deps({ store: { ...cut("box", "/srv/a"), "filer-pro.jobs": jobs }, inspect: found({ exists: true }) });
+  const d = deps({ store: { ...cut("box", "/srv/a"), "explorer.jobs": jobs }, inspect: found({ exists: true }) });
   await handleRequest(paste({ conflict: "keep_both" }), d);
   assert.deepEqual(d.fileOpsCalls[1][1].reserved, ["a-1", "a-2"]);
 });
@@ -821,22 +821,22 @@ test("cross-volume asks copy-instead and runs the copy path, keeping the clipboa
   assert.deepEqual(d.calls, [["inspect", { direction: "remote", machine: "box", src: "/srv/a", destDir: "/srv/in" }], ["start", { direction: "remote", machine: "box", src: "/srv/a", destDir: "/srv/in", choice: "new", isDir: false }]]);
   assert.equal(d.fileOpsCalls.length, 1);
   d = deps({ store: cut("box", "/srv/a"), inspect: { ok: true, crossVolume: true, src: "/srv/real/a", name: "a", isDir: false }, answers: [{ choice: "cancel" }] });
-  assert.deepEqual(await handleRequest(paste(), d), { ok: false, error: "Cancelled" }); assert.deepEqual(d.calls, []); assert.ok(d.store["filer-pro.clipboard"]);
+  assert.deepEqual(await handleRequest(paste(), d), { ok: false, error: "Cancelled" }); assert.deepEqual(d.calls, []); assert.ok(d.store["explorer.clipboard"]);
 });
 test("copy-instead leaves the Cut clipboard in place and names the copy job (jobs.js clears it on success)", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: { ok: true, crossVolume: true, src: "/srv/real/a", name: "a", isDir: false }, answers: [{ choice: "copy_instead" }] });
   assert.equal((await handleRequest(paste(), d)).ok, true);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { ...cut("box", "/srv/a")["filer-pro.clipboard"], copyJobs: ["j1"] });
+  assert.deepEqual(d.store["explorer.clipboard"], { ...cut("box", "/srv/a")["explorer.clipboard"], copyJobs: ["j1"] });
 });
 test("copy-instead clears the clipboard at once when the job is already done", async () => {
-  const d = deps({ store: { ...cut("box", "/srv/a"), "filer-pro.jobs": { j1: { id: "j1", state: "done" } } }, inspect: { ok: true, crossVolume: true, src: "/srv/real/a", name: "a", isDir: false }, answers: [{ choice: "copy_instead" }] });
+  const d = deps({ store: { ...cut("box", "/srv/a"), "explorer.jobs": { j1: { id: "j1", state: "done" } } }, inspect: { ok: true, crossVolume: true, src: "/srv/real/a", name: "a", isDir: false }, answers: [{ choice: "copy_instead" }] });
   assert.equal((await handleRequest(paste(), d)).ok, true);
-  assert.equal(d.store["filer-pro.clipboard"], null);
+  assert.equal(d.store["explorer.clipboard"], null);
 });
 test("a cancelled copy-instead conflict keeps the clipboard", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: { ok: true, crossVolume: true, src: "/srv/real/a", name: "a", isDir: false }, info: { name: "a", exists: true }, answers: [{ choice: "copy_instead" }, { choice: "cancel" }] });
   assert.deepEqual(await handleRequest(paste(), d), { ok: false, error: "Cancelled" });
-  assert.equal(d.asked.length, 2); assert.deepEqual(d.asked[1].choices, ["replace", "keep_both", "cancel"]); assert.ok(d.store["filer-pro.clipboard"]);
+  assert.equal(d.asked.length, 2); assert.deepEqual(d.asked[1].choices, ["replace", "keep_both", "cancel"]); assert.ok(d.store["explorer.clipboard"]);
 });
 
 // ---- Replace over a mount (issue #31): like Move, Replace stays a choice and is refused after it, per entry.
@@ -945,10 +945,10 @@ test("upload of a file over a mounted folder: preset merge counts as replace and
 
 test("copy-instead over a mount: preset replace is refused, the Cut clipboard stays", async () => {
   const d = deps({ store: cut("box", "/srv/a"), inspect: { ok: true, crossVolume: true, src: "/srv/real/a", name: "a", isDir: true }, info: { name: "a", isDir: true, exists: true, replaceError: MOUNT_ERR }, answers: [{ choice: "copy_instead" }] });
-  const before = d.store["filer-pro.clipboard"];
+  const before = d.store["explorer.clipboard"];
   assert.deepEqual(await handleRequest(paste({ conflict: "replace" }), d), { ok: false, error: MOUNT_ERR, errors: [{ path: "/srv/a", error: MOUNT_ERR }] });
   assert.deepEqual(mountStarts(d), []);
-  assert.deepEqual(d.store["filer-pro.clipboard"], before);
+  assert.deepEqual(d.store["explorer.clipboard"], before);
 });
 
 // ---- #33: download paths, keep-both reservation with a trailing slash and in any letter case
@@ -967,7 +967,7 @@ test("download refuses a relative or badly spelled path and dest_dir", () => {
 });
 test("move keep both reserves names of running jobs whose folder has a trailing slash", async () => {
   const jobs = { j1: { state: "running", direction: "remote", machine: "box", destDir: "/srv/in/", dest: "/srv/in/a-1" } };
-  const d = deps({ store: { ...cut("box", "/srv/a"), "filer-pro.jobs": jobs }, inspect: found({ exists: true }) });
+  const d = deps({ store: { ...cut("box", "/srv/a"), "explorer.jobs": jobs }, inspect: found({ exists: true }) });
   await handleRequest(paste({ folder: "/srv/in//", conflict: "keep_both" }), d);
   assert.deepEqual(d.fileOpsCalls[1][1].reserved, ["a-1"]);
 });
@@ -991,21 +991,21 @@ test("#54: runTransfers puts the kind of the existing target into the dialog ite
 test("a failed delete or move still signals the tree; a cancelled one does not", async () => {
   const del = deps({ removeOut: { ok: false, error: "rm: /srv/d/x: Permission denied" } });
   assert.deepEqual(await handleRequest({ action: "delete", machine: "box", path: "/srv/d", root: "/srv", confirm: true }, del), { ok: false, error: "rm: /srv/d/x: Permission denied" });
-  assert.deepEqual(del.store["filer-pro.changed"], { at: 777 });
-  const cut = { "filer-pro.clipboard": { machine: "box", path: "/srv/a", isDir: false, at: 1, cut: true } };
+  assert.deepEqual(del.store["explorer.changed"], { at: 777 });
+  const cut = { "explorer.clipboard": { machine: "box", path: "/srv/a", isDir: false, at: 1, cut: true } };
   const mv = deps({ store: cut, moveOut: { ok: false, error: "Could not move: /srv/a. The old entry is now in: /srv/in/.a.fs-move.1" } });
   const out = await handleRequest({ action: "paste", machine: "box", folder: "/srv/in", root: "/srv" }, mv);
   assert.equal(out.ok, false);
   assert.deepEqual(mv.fileOpsCalls.map((c) => c[0]), ["inspectMove", "move"]);
-  assert.deepEqual(mv.store["filer-pro.changed"], { at: 777 });
-  assert.ok(mv.store["filer-pro.clipboard"], "the Cut stays after a failed move");
+  assert.deepEqual(mv.store["explorer.changed"], { at: 777 });
+  assert.ok(mv.store["explorer.clipboard"], "the Cut stays after a failed move");
   const cancelled = deps({ store: cut, inspect: { ok: true, src: "/srv/a", name: "a", isDir: false, destDir: "/srv/in", dest: "/srv/in/a", exists: true, destIsDir: false, replaceError: null }, answers: [{ choice: "cancel" }] });
   assert.deepEqual(await handleRequest({ action: "paste", machine: "box", folder: "/srv/in", root: "/srv" }, cancelled), { ok: false, error: "Cancelled" });
-  assert.equal(cancelled.store["filer-pro.changed"], undefined);
+  assert.equal(cancelled.store["explorer.changed"], undefined);
 });
 
 // Copy between two machines (#60): one warning per paste, after inspect and before the conflict dialog.
-const crossClip = (extra = {}) => ({ "filer-pro.clipboard": { machine: "box", path: "/srv/a", isDir: false, at: 1, ...extra } });
+const crossClip = (extra = {}) => ({ "explorer.clipboard": { machine: "box", path: "/srv/a", isDir: false, at: 1, ...extra } });
 const crossPaste = (x = {}) => ({ action: "paste", machine: "other", folder: "/in", ...x });
 const WARN_ITEM = { name: "a", isDir: false, path: "/srv/a", from: "box", machine: "other", direction: "cross" };
 
@@ -1105,7 +1105,7 @@ test("paste cross: Don't show again with Copy turns warn_cross_copy off; with Ca
 
 test("runMove reserved names include a running cross job on the target machine", async () => {
   const jobs = { j1: { state: "running", direction: "cross", from: "other", machine: "box", destDir: "/srv/in", dest: "/srv/in/a-1" } };
-  const d = deps({ store: { ...cut("box", "/srv/a"), "filer-pro.jobs": jobs }, inspect: found({ exists: true }) });
+  const d = deps({ store: { ...cut("box", "/srv/a"), "explorer.jobs": jobs }, inspect: found({ exists: true }) });
   await handleRequest(paste({ conflict: "keep_both" }), d);
   assert.deepEqual(d.fileOpsCalls[1][1].reserved, ["a-1"]);
 });
@@ -1188,7 +1188,7 @@ test("extract: cancelling every entry gives Cancelled and starts nothing", async
 
 test("extract: Keep Both avoids the folder, every top name, earlier choices and running jobs", async () => {
   const entries = [{ name: "a.txt", isDir: false, exists: true, destIsDir: false }, { name: "a-1.txt", isDir: false, exists: false }];
-  const store = { "filer-pro.jobs": {
+  const store = { "explorer.jobs": {
     j1: { id: "j1", state: "running", kind: "extract", destDir: XD, machine: null, names: ["A-2.txt"] },
     j2: { id: "j2", state: "running", direction: "down", destDir: XD, machine: "box", dest: `${XD}/a-3.txt` },
     j3: { id: "j3", state: "running", direction: "up", destDir: XD, machine: "box", dest: `${XD}/a-4.txt` },
@@ -1264,20 +1264,20 @@ test("#99 parseRequest: bad lists", () => {
 });
 
 test("#99 paste of a Copy of two items runs one batch with both paths", async () => {
-  const store = { "filer-pro.clipboard": { machine: null, items: [{ path: "/Users/m/a", isDir: false }, { path: "/Users/m/b", isDir: true }], at: 1 } };
+  const store = { "explorer.clipboard": { machine: null, items: [{ path: "/Users/m/a", isDir: false }, { path: "/Users/m/b", isDir: true }], at: 1 } };
   const d = deps({ store });
   assert.deepEqual(await handleRequest({ action: "paste", folder: "/in", conflict: "keep_both" }, d), { ok: true, jobs: [{ id: "j1" }, { id: "j1" }] });
   assert.deepEqual(d.calls.filter((c) => c[0] === "inspect").map((c) => c[1].src), ["/Users/m/a", "/Users/m/b"]);
   assert.deepEqual(d.calls.filter((c) => c[0] === "start").map((c) => c[1].src), ["/Users/m/a", "/Users/m/b"]);
 });
 test("#99 an old single clipboard entry still pastes", async () => {
-  const d = deps({ store: { "filer-pro.clipboard": { machine: null, path: "/Users/m/a", isDir: false, at: 1 } } });
+  const d = deps({ store: { "explorer.clipboard": { machine: null, path: "/Users/m/a", isDir: false, at: 1 } } });
   assert.deepEqual(await handleRequest({ action: "paste", folder: "/in" }, d), { ok: true, jobs: [{ id: "j1" }] });
   assert.equal(d.calls.find((c) => c[0] === "start")[1].src, "/Users/m/a");
 });
 
 // ---- #99: a move of several items
-const cutMany = (machine, ...paths) => ({ "filer-pro.clipboard": { machine, items: paths.map((path) => ({ path, isDir: false })), at: 1, cut: true } });
+const cutMany = (machine, ...paths) => ({ "explorer.clipboard": { machine, items: paths.map((path) => ({ path, isDir: false })), at: 1, cut: true } });
 const foundFor = (src, o = {}) => { const n = src.split("/").pop(); return found({ src: `/srv/real/${n}`, name: n, dest: `/srv/in/${n}`, ...o }); };
 const bySrc = (o = {}) => (src) => foundFor(src, o[src] ?? {});
 const moveOk = (a) => ({ ok: true, moved: true, path: `${a.destDir}/${a.src.split("/").pop()}`, name: a.src.split("/").pop(), isDir: false });
@@ -1287,8 +1287,8 @@ test("#99 move of two files: two moves in order, one result, clipboard emptied, 
   const d = deps({ store: cutMany("box", "/srv/b", "/srv/a"), inspectBy: bySrc(), moveFn: moveOk });
   assert.deepEqual(await handleRequest(paste(), d), { ok: true, moved: 2, names: ["b", "a"] });
   assert.deepEqual(moves(d).map((m) => [m.src, m.choice, m.expect, m.expectDest]), [["/srv/b", "new", "/srv/real/b", "/srv/in/b"], ["/srv/a", "new", "/srv/real/a", "/srv/in/a"]]);
-  assert.equal(d.store["filer-pro.clipboard"], null);
-  assert.deepEqual(d.store["filer-pro.changed"], { at: 777 });
+  assert.equal(d.store["explorer.clipboard"], null);
+  assert.deepEqual(d.store["explorer.changed"], { at: 777 });
   assert.deepEqual(d.asked, []);
 });
 test("#99 move of two existing folders: no Merge, one question, Apply to all answers both", async () => {
@@ -1311,25 +1311,25 @@ test("#99 a preset conflict merge on two existing folders cancels both and keeps
   const d = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: bySrc(dirs), moveFn: moveOk });
   assert.deepEqual(await handleRequest(paste({ conflict: "merge" }), d), { ok: false, error: "Cancelled" });
   assert.deepEqual(d.asked, []); assert.deepEqual(moves(d), []);
-  assert.equal(d.store["filer-pro.clipboard"].items.length, 2);
+  assert.equal(d.store["explorer.clipboard"].items.length, 2);
 });
 test("#99 three items, the second cancelled: two move, the clipboard keeps exactly that one", async () => {
   const ex = { "/srv/b": { exists: true } };
   const d = deps({ store: cutMany("box", "/srv/a", "/srv/b", "/srv/c"), inspectBy: bySrc(ex), moveFn: moveOk, answers: [{ choice: "cancel" }] });
   assert.deepEqual(await handleRequest(paste(), d), { ok: true, moved: 2, names: ["a", "c"] });
   assert.deepEqual(moves(d).map((m) => m.src), ["/srv/a", "/srv/c"]);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: "box", items: [{ path: "/srv/b", isDir: false }], at: 1, cut: true });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: "box", items: [{ path: "/srv/b", isDir: false }], at: 1, cut: true });
 });
 test("#99 a failed move is listed, the others go on, the failed one stays in the clipboard", async () => {
   const d = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: bySrc(), moveFn: (a) => (a.src === "/srv/a" ? { ok: false, error: "boom" } : moveOk(a)) });
   assert.deepEqual(await handleRequest(paste(), d), { ok: true, moved: 1, names: ["b"], errors: [{ path: "/srv/a", error: "boom" }] });
-  assert.deepEqual(d.store["filer-pro.clipboard"].items, [{ path: "/srv/a", isDir: false }]);
+  assert.deepEqual(d.store["explorer.clipboard"].items, [{ path: "/srv/a", isDir: false }]);
 });
 test("#99 items already in the target folder are skipped and stay; an inspect error is listed", async () => {
   const d = deps({ store: cutMany("box", "/srv/a", "/srv/b", "/srv/c"), inspectBy: (src) => (src === "/srv/a" ? { ok: true, noop: true } : src === "/srv/b" ? { ok: false, error: "gone" } : foundFor(src)), moveFn: moveOk });
   const r = await handleRequest(paste(), d);
   assert.deepEqual(r, { ok: true, moved: 1, names: ["c"], errors: [{ path: "/srv/b", error: "gone" }] });
-  assert.deepEqual(d.store["filer-pro.clipboard"].items.map((i) => i.path), ["/srv/a", "/srv/b"]);
+  assert.deepEqual(d.store["explorer.clipboard"].items.map((i) => i.path), ["/srv/a", "/srv/b"]);
   const n = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: () => ({ ok: true, noop: true }) });
   assert.deepEqual(await handleRequest(paste(), n), { ok: true, noop: true });
 });
@@ -1345,26 +1345,26 @@ test("#99 another volume: asked after the conflicts, copy instead starts one cop
   assert.deepEqual(r, { ok: true, moved: 1, names: ["a"], jobs: [{ id: "j1", src: "/srv/b" }] });
   assert.deepEqual(d.asked[0].choices, ["copy_instead", "cancel"]);
   assert.equal(d.calls.filter((c) => c[0] === "start").length, 1);
-  assert.deepEqual(d.store["filer-pro.clipboard"], { machine: "box", items: [{ path: "/srv/b", isDir: false }], at: 1, cut: true, copyJobs: [{ id: "j1", path: "/srv/b" }] });
+  assert.deepEqual(d.store["explorer.clipboard"], { machine: "box", items: [{ path: "/srv/b", isDir: false }], at: 1, cut: true, copyJobs: [{ id: "j1", path: "/srv/b" }] });
 });
 test("#99 another volume, Cancel keeps the item; Apply to all answers the rest", async () => {
   const vol = (src) => ({ ok: true, crossVolume: true, src: `/srv/real/${src.slice(5)}`, name: src.slice(5), isDir: false });
   const c = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: vol, answers: [{ choice: "cancel" }, { choice: "cancel" }] });
   assert.deepEqual(await handleRequest(paste(), c), { ok: false, error: "Cancelled" });
-  assert.equal(c.asked.length, 2); assert.equal(c.store["filer-pro.clipboard"].items.length, 2);
+  assert.equal(c.asked.length, 2); assert.equal(c.store["explorer.clipboard"].items.length, 2);
   const all = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: vol, answers: [{ choice: "copy_instead", apply_to_all: true }], startFn: (a) => ({ id: `j${a.src.slice(5)}`, src: a.src }) });
   const r = await handleRequest(paste(), all);
   assert.equal(all.asked.length, 1); assert.equal(r.jobs.length, 2);
-  assert.deepEqual(all.store["filer-pro.clipboard"].copyJobs, [{ id: "ja", path: "/srv/a" }, { id: "jb", path: "/srv/b" }]);
+  assert.deepEqual(all.store["explorer.clipboard"].copyJobs, [{ id: "ja", path: "/srv/a" }, { id: "jb", path: "/srv/b" }]);
 });
 test("#99 move of several items without root is refused", async () => {
   const d = deps({ store: cutMany("box", "/srv/a", "/srv/b") });
   assert.deepEqual(await handleRequest({ action: "paste", machine: "box", folder: "/srv/in" }, d), { ok: false, error: "root is required" });
 });
 test("#99 the clipboard is left alone when it changed during the move", async () => {
-  const d = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: bySrc(), moveFn: (a) => { d.store["filer-pro.clipboard"] = { machine: "box", items: [{ path: "/srv/z", isDir: false }], at: 9, cut: true }; return moveOk(a); } });
+  const d = deps({ store: cutMany("box", "/srv/a", "/srv/b"), inspectBy: bySrc(), moveFn: (a) => { d.store["explorer.clipboard"] = { machine: "box", items: [{ path: "/srv/z", isDir: false }], at: 9, cut: true }; return moveOk(a); } });
   assert.equal((await handleRequest(paste(), d)).moved, 2);
-  assert.deepEqual(d.store["filer-pro.clipboard"].items, [{ path: "/srv/z", isDir: false }]);
+  assert.deepEqual(d.store["explorer.clipboard"].items, [{ path: "/srv/z", isDir: false }]);
 });
 
 // ---- #99: download and delete of several items
@@ -1385,7 +1385,7 @@ test("#99 delete of three items, one refused: one dialog for two, two removals w
   assert.deepEqual(d.asked[0].choices, ["delete", "cancel"]);
   const removes = d.fileOpsCalls.filter((c) => c[0] === "remove").map((c) => c[1]);
   assert.deepEqual(removes.map((x) => [x.path, x.timeout, x.expect]), [["/Users/m/x/a", 120000, "/Users/m/x/a"], ["/Users/m/x/c", 120000, "/Users/m/x/c"]]);
-  assert.deepEqual(d.store["filer-pro.changed"], { at: 777 });
+  assert.deepEqual(d.store["explorer.changed"], { at: 777 });
 });
 test("#99 delete of several items: a folder and a file give one question, duplicates are dropped, more than five names say and N more", async () => {
   const paths = ["/r/1", "/r/2", "/r/3", "/r/4", "/r/5", "/r/6", "/r/7", "/r/1"];
@@ -1421,11 +1421,11 @@ test("clip: root is optional, absolute, spelled cleanly, and stored in the entry
   assert.deepEqual(parseRequest(JSON.stringify({ action: "clip", path: "/srv/a", root: "/srv/../x" })), { error: 'Path must not contain ".", ".." or "//"' });
   const d = deps();
   await handleRequest({ action: "clip", machine: "box", path: "/srv/a", is_dir: false, cut: true, root: "/srv" }, d);
-  assert.equal(d.store["filer-pro.clipboard"].root, "/srv");
+  assert.equal(d.store["explorer.clipboard"].root, "/srv");
 });
 
 // ---- #100: paste of a Cut on another side
-const movedClip = (extra = {}) => ({ "filer-pro.clipboard": { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 1, cut: true, root: "/srv", ...extra } });
+const movedClip = (extra = {}) => ({ "explorer.clipboard": { machine: "box", items: [{ path: "/srv/a", isDir: false }], at: 1, cut: true, root: "/srv", ...extra } });
 const mvPaste = (x = {}) => ({ action: "paste", folder: "/Users/m/in", ...x });
 const mvStarts = (d) => d.calls.filter((c) => c[0] === "start").map((c) => c[1]);
 
@@ -1453,7 +1453,7 @@ test("paste cut: Cancel, a closed dialog or any other answer starts nothing and 
     assert.deepEqual(r, { ok: false, error: "Cancelled" });
     assert.deepEqual(mvStarts(d), []);
     assert.deepEqual(d.moveCalls.filter((c) => c[0] === "overlap"), []);
-    assert.deepEqual(d.store["filer-pro.clipboard"], movedClip()["filer-pro.clipboard"]);
+    assert.deepEqual(d.store["explorer.clipboard"], movedClip()["explorer.clipboard"]);
   }
 });
 test("paste cut cross: one SSH target under two names runs the same-host move with the Cut root", async () => {
@@ -1538,7 +1538,7 @@ test("paste cut cross: warn_cross_move false skips the Move dialog, remote sourc
     assert.equal(r.ok, true);
     assert.equal(d.asked.length, 0);
     assert.equal(mvStarts(d).length, 1);
-    assert.equal(mvStarts(d)[0].move.root, clip["filer-pro.clipboard"].root);
+    assert.equal(mvStarts(d)[0].move.root, clip["explorer.clipboard"].root);
     assert.equal(d.fileOpsCalls.filter((c) => c[0] === "check").length, 1);
   }
 });
@@ -1561,7 +1561,7 @@ test("paste cut: a second item with a failing check is reported, the first one m
   assert.equal(d.asked[0].item.count, 1);
 });
 test("same-side move: the source guard uses the Cut root, not the target tree's root", async () => {
-  const d = deps({ store: { "filer-pro.clipboard": { machine: null, path: "/Users/me/up/a", isDir: false, at: 1, cut: true, root: "/Users/me/up" } }, inspect: found({ src: "/Users/me/up/a" }) });
+  const d = deps({ store: { "explorer.clipboard": { machine: null, path: "/Users/me/up/a", isDir: false, at: 1, cut: true, root: "/Users/me/up" } }, inspect: found({ src: "/Users/me/up/a" }) });
   await handleRequest({ action: "paste", folder: "/Users/me/low", root: "/Users/me/low" }, d);
   assert.equal(d.fileOpsCalls.find((c) => c[0] === "inspectMove")[1].root, "/Users/me/up");
   assert.equal(d.fileOpsCalls.find((c) => c[0] === "move")[1].root, "/Users/me/up");

@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "../tmp-helper.js";
 
-const MOD = path.resolve(import.meta.dirname, "..", "..", "mods", "filer-pro");
+const MOD = path.resolve(import.meta.dirname, "..", "..", "mods", "explorer");
 const HAS_HERDR = spawnSync("herdr-app", ["--version"], { encoding: "utf8" }).status === 0;
 
 // Exactly 1 MiB (EDIT_MAX_BYTES) of multibyte text with CRLF line ends, built with native string ops only, so the

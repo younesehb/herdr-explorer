@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -35,7 +35,7 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -69,7 +69,7 @@ function fakeCx() {
 }
 // A panel copy that has loaded ROOT through main.js's own listing.
 async function loaded(cx) {
-  const self = Object.assign(Object.create(FilerPro.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
+  const self = Object.assign(Object.create(Explorer.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx);
   await settle();
   return self;
@@ -93,9 +93,9 @@ test("menu: Extract Here and Extract to write an extract request (local and on a
   for (const machine of [undefined, "box"]) {
     const { log } = host({ props: menu(`${ROOT}/pics.tar.gz`, machine ? { machine } : {}) });
     const cx = fakeCx();
-    const self = Object.create(FilerPro.prototype);
-    handler(byId(self.overlayView(cx), "filer-pro-menu-extract-here"), "on_click")({}, cx);
-    handler(byId(self.overlayView(cx), "filer-pro-menu-extract-to"), "on_click")({}, cx);
+    const self = Object.create(Explorer.prototype);
+    handler(byId(self.overlayView(cx), "explorer-menu-extract-here"), "on_click")({}, cx);
+    handler(byId(self.overlayView(cx), "explorer-menu-extract-to"), "on_click")({}, cx);
     await settle();
     const sent = log.writes.map((w) => JSON.parse(w.text));
     assert.deepEqual(sent, [
@@ -108,13 +108,13 @@ test("menu: Extract Here and Extract to write an extract request (local and on a
 
 test("menu: a file that is no archive has no Extract entries", async () => {
   host({ props: menu(`${ROOT}/a.txt`) });
-  assert.equal(byId(Object.create(FilerPro.prototype).overlayView(fakeCx()), "filer-pro-menu-extract-here"), undefined);
+  assert.equal(byId(Object.create(Explorer.prototype).overlayView(fakeCx()), "explorer-menu-extract-here"), undefined);
 });
 
 test("transfers bar: an extract job shows the extract arrow, a copy keeps its own", async () => {
   const job = (id, extra) => ({ id, direction: "local", name: "pics.tar.gz", state: "running", bytes: 0, total: null, rate: 0, percent: null, startedAt: 1, ...extra });
   const { store } = host();
-  store["filer-pro.jobs"] = { x1: job("x1", { kind: "extract" }), c1: job("c1", {}) };
+  store["explorer.jobs"] = { x1: job("x1", { kind: "extract" }), c1: job("c1", {}) };
   const cx = fakeCx();
   const self = await loaded(cx);
   const tree = self.render(cx);
@@ -126,7 +126,7 @@ test("transfers bar: an extract job shows the extract arrow, a copy keeps its ow
 // Follow-up to #68: the row sizes the popup before it opens; on local Windows the popup leaves the Extract entries out,
 // so the row has to size it from the same state (an empty strip of 63 px otherwise).
 test("row menu: the popup height matches the drawn entries, also for an archive on local Windows", async () => {
-  const { menuHeight, rowMenuItems } = await import("../mods/filer-pro/lib/menuitems.js");
+  const { menuHeight, rowMenuItems } = await import("../mods/explorer/lib/menuitems.js");
   for (const [platform, machine] of [["windows", null], ["macos", null], ["windows", "box"]]) {
     const { log } = host({ platform, machine });
     if (platform === "windows" && !machine) { // a local Windows folder is listed through PowerShell
@@ -142,7 +142,7 @@ test("row menu: the popup height matches the drawn entries, also for an archive 
     const drawn = rowMenuItems({ paste: { enabled: false }, isDir: false, name: "pics.tar.gz", remote: Boolean(machine), windows: platform === "windows", uploadFolder: Boolean(machine) });
     const extract = drawn.some((i) => i.action === "extract_here");
     assert.equal(extract, !(platform === "windows" && !machine), `${platform} ${machine}: Extract shown`);
-    assert.equal(Boolean(byId(Object.create(FilerPro.prototype).overlayView(cx), "filer-pro-menu-extract-here")), extract, `${platform} ${machine}: popup`);
+    assert.equal(Boolean(byId(Object.create(Explorer.prototype).overlayView(cx), "explorer-menu-extract-here")), extract, `${platform} ${machine}: popup`);
     assert.equal(opened.height, menuHeight(drawn), `${platform} ${machine}: height`);
   }
 });

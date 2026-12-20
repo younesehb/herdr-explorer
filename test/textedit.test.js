@@ -8,12 +8,12 @@ import { mkTmpSync } from "./tmp-helper.js";
 import {
   EDIT_MAX_BYTES, PROBE_SCRIPT, BEGIN_FILE_SCRIPT, PRIVATE_DIR_SCRIPT, COPY_SCRIPT, COMMIT_SCRIPT, CLEAN_SCRIPT,
   READ_SCRIPT, VERIFY_SCRIPT, parseVerify, verifiedEditable, parseRead, parseProbe, checkEditable, bufferBytes, isDirty, statusText, createHistory, probeFile, probeFileGuarded, CHECK_FAILED, CHECK_TIMEOUT_MS, saveFile, saveCopy, copyName, mirrorName, octalMode, scpSender,
-} from "../mods/filer-pro/lib/textedit.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
+} from "../mods/explorer/lib/textedit.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
 
 const FAKE_SSH = path.resolve(import.meta.dirname, "fake", "ssh");
 const FAKE_SCP = path.resolve(import.meta.dirname, "fake", "scp");
-const TRANSFER = path.resolve(import.meta.dirname, "..", "mods", "filer-pro", "bin", "transfer.sh");
+const TRANSFER = path.resolve(import.meta.dirname, "..", "mods", "explorer", "bin", "transfer.sh");
 const MACHINES = JSON.stringify({ machines: [{ name: "box", target: "box", via: false }] });
 const IS_ROOT = process.getuid?.() === 0;
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
@@ -21,11 +21,11 @@ const q = (s) => `'${String(s).replaceAll("'", "'\\''")}'`;
 
 // A stand-in for herdr's exec. on == null runs the command directly, on == "box" sends one shell-quoted string through
 // the fake ssh (like herdr's remote exec probably does). HOME and the cache folder point into the scratch folder;
-// transfer.sh finds the fake scp and ssh through FILER_PRO_SCP / FILER_PRO_SSH.
+// transfer.sh finds the fake scp and ssh through HERDR_EXPLORER_SCP / HERDR_EXPLORER_SSH.
 // exec.stage and exec.send are what main.js passes to saveFile/saveCopy: a private local stage folder and the scp sender.
 function makeExec(root, { shell = "sh", pathPrefix = "", wrap, stageWrap, sendWrap, extraEnv = {} } = {}) {
   const calls = [];
-  const env = { ...process.env, HOME: path.join(root, "home"), XDG_CACHE_HOME: path.join(root, "cache"), FILER_PRO_SCP: FAKE_SCP, FILER_PRO_SSH: FAKE_SSH, ...extraEnv };
+  const env = { ...process.env, HOME: path.join(root, "home"), XDG_CACHE_HOME: path.join(root, "cache"), HERDR_EXPLORER_SCP: FAKE_SCP, HERDR_EXPLORER_SSH: FAKE_SSH, ...extraEnv };
   if (pathPrefix) env.PATH = `${pathPrefix}:${env.PATH}`;
   const exec = async (cmd, args, opts = {}) => {
     if (wrap) [cmd, args] = (await wrap(cmd, args)) ?? [cmd, args];
@@ -54,7 +54,7 @@ function makeExec(root, { shell = "sh", pathPrefix = "", wrap, stageWrap, sendWr
   const send = scpSender({ exec, hc, script: TRANSFER, trashDir: path.join(root, "trash"), limits: () => numbers(null) });
   exec.send = sendWrap ? (a) => sendWrap(a, send) : send;
   const staged = () => (fs.existsSync(stageDir) ? fs.readdirSync(stageDir) : []);
-  return { exec, calls, staged, cacheDir: path.join(root, "cache", "filer-pro", "edit") };
+  return { exec, calls, staged, cacheDir: path.join(root, "cache", "explorer", "edit") };
 }
 const io = (exec) => ({ exec, stage: exec.stage, send: exec.send });
 
@@ -638,7 +638,7 @@ describe("saveFile", () => {
     const calls = [];
     const exec = async (cmd, args) => {
       calls.push(cmd === "sh" ? args[2] : cmd);
-      if (args[2] === "begin-file") return { code: 0, stdout: "/c/filer-pro/edit/edit.abc\n", stderr: "" };
+      if (args[2] === "begin-file") return { code: 0, stdout: "/c/explorer/edit/edit.abc\n", stderr: "" };
       if (cmd === "rm") return { code: 0, stdout: "", stderr: "" };
       throw new Error('`herdr.exec`: unknown machine "box"');
     };
@@ -751,7 +751,7 @@ describe("scripts", () => {
         const r = spawnSync("sh", ["-c", `command -v ${tool}`], { encoding: "utf8" });
         if (r.stdout.trim().startsWith("/")) fs.symlinkSync(r.stdout.trim(), path.join(bin, tool));
       }
-      const cacheDir = path.join(root, "cache", "filer-pro", "edit");
+      const cacheDir = path.join(root, "cache", "explorer", "edit");
       const run = (cmd, args) => spawnSync("/bin/sh", args.length ? ["-c", ...args] : [], { encoding: "utf8", env: { ...process.env, PATH: bin, HOME: path.join(root, "home"), XDG_CACHE_HOME: path.join(root, "cache") } });
       const p = path.join(files, `f${hide.length}`);
       fs.writeFileSync(p, "old\n");
@@ -777,7 +777,7 @@ describe("scripts", () => {
     }
     const p = path.join(files, "f");
     fs.writeFileSync(p, "old\n");
-    const r = spawnSync("/bin/sh", ["-c", COMMIT_SCRIPT, "commit", "/x/filer-pro/edit/edit.1", p, "a", "b"], { encoding: "utf8", env: { PATH: bin, HOME: root } });
+    const r = spawnSync("/bin/sh", ["-c", COMMIT_SCRIPT, "commit", "/x/explorer/edit/edit.1", p, "a", "b"], { encoding: "utf8", env: { PATH: bin, HOME: root } });
     assert.equal(r.stdout.trim(), "nohash");
     assert.equal(fs.readFileSync(p, "utf8"), "old\n");
   });
@@ -802,7 +802,7 @@ describe("scripts", () => {
     fs.writeFileSync(keep, "x");
     spawnSync("sh", ["-c", CLEAN_SCRIPT, "clean", keep]);
     assert.equal(fs.existsSync(keep), true);
-    const dir = path.join(root, "filer-pro", "edit");
+    const dir = path.join(root, "explorer", "edit");
     fs.mkdirSync(dir, { recursive: true });
     const tmp = path.join(dir, "edit.abc123");
     fs.writeFileSync(tmp, "x");
@@ -811,7 +811,7 @@ describe("scripts", () => {
   });
 
   test("the module uses none of the APIs the QuickJS runtime lacks", () => {
-    const src = fs.readFileSync(path.resolve(import.meta.dirname, "..", "mods/filer-pro/lib/textedit.js"), "utf8");
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, "..", "mods/explorer/lib/textedit.js"), "utf8");
     const code = src.split("\n").filter((l) => !l.trimStart().startsWith("//")).join("\n");
     assert.doesNotMatch(code, /\bBuffer\b|TextDecoder|TextEncoder|node:crypto|\bIntl\b|toLocaleString|\batob\b|\bbtoa\b/);
     assert.doesNotMatch(src, /[–—]/);
@@ -921,7 +921,7 @@ describe("security review fixes", () => {
     const send = scpSender({ exec, hc, script: "/t.sh", trashDir: "/trash", limits: () => ({ ...numbers(null), ssh_connect_timeout: 7 }) });
     assert.deepEqual(await send({ on: "box", src: "/s/x.b64", dir: "/r", name: "edit.up-1.b64" }), { ok: true });
     assert.equal(seen[0][0], "env");
-    assert.ok(seen[0].includes("FILER_PRO_SSH_CONNECT_TIMEOUT=7"));
+    assert.ok(seen[0].includes("HERDR_EXPLORER_SSH_CONNECT_TIMEOUT=7"));
     assert.deepEqual(seen[0].slice(seen[0].indexOf("/t.sh") + 1, -3), ["up", "new", "box", "/s/x.b64", "/r/edit.up-1.b64"]);
     const bad = scpSender({ exec, hc: async () => ({ code: 0, stdout: "{}", stderr: "" }), script: "/t.sh", trashDir: "/trash", limits: () => numbers(null) });
     assert.equal((await bad({ on: "box", src: "/s", dir: "/r", name: "n" })).ok, false);

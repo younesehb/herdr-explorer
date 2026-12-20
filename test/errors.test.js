@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { explainError } from "../mods/filer-pro/lib/errors.js";
+import { explainError } from "../mods/explorer/lib/errors.js";
 
 test("known patterns", () => {
   assert.equal(explainError("Host key verification failed."), "Unknown host key. Connect once in a terminal: ssh <host>");

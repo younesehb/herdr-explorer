@@ -1,4 +1,4 @@
-// Issue #75: the editor name in both right-click menus through the real panel (mods/filer-pro/main.js) with stub
+// Issue #75: the editor name in both right-click menus through the real panel (mods/explorer/main.js) with stub
 // builders and a fake host: the props the panel hands to the popup, the popup drawn from them (label, truncate, dimming),
 // and the click that opens the shown root or the file in the configured editor.
 import { test } from "node:test";
@@ -34,9 +34,9 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
-const { numbers } = await import("../mods/filer-pro/lib/settings.js");
-const { SIZE_SCRIPT, sizeKey } = await import("../mods/filer-pro/lib/sizes.js");
+const Explorer = (await import("../mods/explorer/main.js")).default;
+const { numbers } = await import("../mods/explorer/lib/settings.js");
+const { SIZE_SCRIPT, sizeKey } = await import("../mods/explorer/lib/sizes.js");
 
 const DISK = { "/r": ["a.md:3200"] };
 const host = { shared: {}, notes: [], overlays: [], overlay: null, closed: 0, execs: [], hcs: [], config: null, execFail: null };
@@ -46,7 +46,7 @@ globalThis.__impl = {
   spaces: () => [{ active: true, id: "s1", folder: "/r", machine: null }],
   panes: () => [{ pane: "p1", cwd: "/r", terminal: "t-p1" }],
   focused: () => ({ space: "s1", pane: "p1", terminal: "t-p1", cwd: null }),
-  notify: (n) => host.notes.push(n), readTextFile: async (path) => (path === "/app/filer-pro.json" ? host.config : null), closeOverlay: () => { host.closed++; },
+  notify: (n) => host.notes.push(n), readTextFile: async (path) => (path === "/app/explorer.json" ? host.config : null), closeOverlay: () => { host.closed++; },
   openOverlay: (o) => { host.overlays.push(o); return "ov"; },
   watchFolder: () => new Promise(() => {}),
   hc: async (args) => { host.hcs.push(args); return { code: 0, stdout: JSON.stringify({ machines: [{ name: "box", target: "me@box" }] }), stderr: "" }; },
@@ -69,7 +69,7 @@ const CFG = { ...numbers(null), hide_system_files: true, hide_dotfiles: false, s
 
 async function panel(cfg = {}) {
   Object.assign(host, { config: null, shared: {}, notes: [], overlays: [], overlay: null, closed: 0, execs: [], hcs: [], execFail: null });
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { cfg: { ...CFG, ...cfg }, context: null, saved: new Map(), nav: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null, entries: new Map(), folders: new Set(), pending: new Set(), marks: {} });
   self.refresh(cx);
   await settle();
@@ -78,7 +78,7 @@ async function panel(cfg = {}) {
 // The popup, drawn by a second copy of the mod from props.
 function popup(props) {
   host.overlay = { overlay: "ov", view: "menu", machine: null, root: "/r", path: "/r/a.md", isDir: false, folder: "/r", ...props };
-  const view = Object.create(FilerPro.prototype).render(cx);
+  const view = Object.create(Explorer.prototype).render(cx);
   host.overlay = null;
   return view;
 }
@@ -93,9 +93,9 @@ function findId(el, id) {
 }
 const called = (el, name) => el.calls.filter((c) => c[0] === name).map((c) => c.slice(1));
 const textOf = (el) => (typeof el === "string" ? el : (el?.kids ?? []).map(textOf).join(""));
-const ED = "filer-pro-menu-open-editor";
+const ED = "explorer-menu-open-editor";
 const rightClick = (el) => called(el, "on_mouse_down").find(([b]) => b === "right")[1]({}, cx);
-const { menuHeight, rootMenuItems } = await import("../mods/filer-pro/lib/menuitems.js");
+const { menuHeight, rootMenuItems } = await import("../mods/explorer/lib/menuitems.js");
 
 test("the row's right click passes the configured editor to the popup, and the next one follows a config change", async () => {
   const self = await panel({ gui_editor: "Zed" });
@@ -130,14 +130,14 @@ test("the popup draws Open in <name> from its props, cut by truncate", () => {
 
 test("every menu label is wrapped in truncate, with and without detail", () => {
   const view = popup({ isDir: true, path: "/r/src", editor: { name: "VS Code", remote: true, remoteFolder: true } });
-  const open = findId(view, "filer-pro-menu-open");
+  const open = findId(view, "explorer-menu-open");
   assert.equal(called(open.kids[0], "truncate").length, 1, "Open (a dimmed entry for a folder)");
   const editor = findId(view, ED);
   assert.equal(called(editor.kids[0], "truncate").length, 1, "dimmed for a folder");
-  const calc = findId(view, "filer-pro-menu-calculate-size");
+  const calc = findId(view, "explorer-menu-calculate-size");
   assert.equal(called(calc.kids[0], "truncate").length, 1);
   const file = popup({ editor: { name: "VS Code", remote: true, remoteFolder: true } });
-  assert.equal(called(findId(file, "filer-pro-menu-open").kids[0], "truncate").length, 1, "an enabled entry without detail");
+  assert.equal(called(findId(file, "explorer-menu-open").kids[0], "truncate").length, 1, "an enabled entry without detail");
 });
 
 test("free area, local: Open in <editor> opens the shown root as a folder and closes the popup", async () => {

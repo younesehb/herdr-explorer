@@ -1,10 +1,10 @@
-// Runs the Load flow of mods/filer-pro/main.js (loadLarge, fetchLoad, waitLoad, showHint) on a fake `this`. main.js imports
+// Runs the Load flow of mods/explorer/main.js (loadLarge, fetchLoad, waitLoad, showHint) on a fake `this`. main.js imports
 // herdr, gpui-kit, gpui-base and fs/promises (with exists), which only the host has: a module hook swaps them for stubs
 // that forward to globalThis.__impl, so the real class is loaded unchanged.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import * as images from "../mods/filer-pro/preview/images.js";
+import * as images from "../mods/explorer/preview/images.js";
 
 const stub = (names) => names.map((n) => `export const ${n} = (...a) => globalThis.__impl.${n}(...a);`).join("\n");
 const STUBS = {
@@ -16,17 +16,17 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 // One run: the host answers from `opts`; returns what the flow did.
 async function run(method, opts) {
-  const log = { jobs: [], shows: [], execs: [] }, store = { "filer-pro.jobs": opts.jobs ?? {} };
+  const log = { jobs: [], shows: [], execs: [] }, store = { "explorer.jobs": opts.jobs ?? {} };
   globalThis.__impl = {
     appHome: () => "/app", props: () => ({ overlay: opts.overlay }), shared: (k) => store[k],
     exec: async (cmd, args) => { log.execs.push([cmd, ...args]); return { code: 0, stdout: "", stderr: "" }; },
     exists: async () => opts.present ?? false,
   };
-  const context = { fixed: true }, self = Object.create(FilerPro.prototype);
+  const context = { fixed: true }, self = Object.create(Explorer.prototype);
   Object.assign(self, { context, root: opts.root ?? "/data", on: opts.on ?? null, file: opts.file, page: 1, pages: 1, loadKey: "k1", loadName: opts.name, fileError: opts.error,
     jobs: { start: async (spec) => { log.jobs.push(spec); return { id: "j1" }; } },
     show: (path, cx, o) => log.shows.push({ path, ...o }) });
@@ -35,7 +35,7 @@ async function run(method, opts) {
   self.loader = method === "hint" ? null : previewer;
   if (method === "hint") self.showHint(previewer, { error: "Too large", key: "k1", name: opts.name }, opts.file, cx);
   else self.loadLarge(cx);
-  for (let i = 0; i < 5; i++) { await Promise.all(tasks); store["filer-pro.jobs"] = { j1: { state: "done", ...opts.end } }; }
+  for (let i = 0; i < 5; i++) { await Promise.all(tasks); store["explorer.jobs"] = { j1: { state: "done", ...opts.end } }; }
   return { self, log };
 }
 

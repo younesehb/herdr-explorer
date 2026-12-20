@@ -1,5 +1,5 @@
 // The screenshot hook (scripts/screenshots/demo-hook.mjs) patches a COPY of the mod for the demo instance. Its anchors are exact
-// text of the mod, so a change of the mod can break it silently: this test applies it to a fresh copy of mods/filer-pro and fails
+// text of the mod, so a change of the mod can break it silently: this test applies it to a fresh copy of mods/explorer and fails
 // when an anchor is gone. It also checks that the shipped mod itself carries no trace of the hook.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { mkTmpSync } from "./tmp-helper.js";
 
 const root = path.resolve(import.meta.dirname, "..");
-const mod = path.join(root, "mods/filer-pro");
+const mod = path.join(root, "mods/explorer");
 
 function jsFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -27,9 +27,9 @@ test("the hook is not part of the shipped mod", () => {
 });
 
 test("demo-hook.mjs applies to the current mod and the result still parses", () => {
-  const tmp = mkTmpSync("filerpro-hook-");
+  const tmp = mkTmpSync("explorer-hook-");
   try {
-    const copy = path.join(tmp, "filer-pro");
+    const copy = path.join(tmp, "explorer");
     fs.cpSync(mod, copy, { recursive: true });
     const r = spawnSync("node", [path.join(root, "scripts/screenshots/demo-hook.mjs"), copy], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
@@ -47,9 +47,9 @@ test("demo-hook.mjs applies to the current mod and the result still parses", () 
 });
 
 test("demo-hook.mjs fails loudly when an anchor is missing", () => {
-  const tmp = mkTmpSync("filerpro-hook-");
+  const tmp = mkTmpSync("explorer-hook-");
   try {
-    const copy = path.join(tmp, "filer-pro");
+    const copy = path.join(tmp, "explorer");
     fs.cpSync(mod, copy, { recursive: true });
     const file = path.join(copy, "ui/menu.js");
     fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace('import { v_flex } from "gpui-base";', ""));

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { splitMermaid, flattenSvg, hash, colorKey, colorsFor, FONT, RENDER_VERSION } from "../mods/filer-pro/preview/mermaid.js";
-import { renderMermaidSVG } from "../mods/filer-pro/preview/mermaid.bundle.js";
+import { splitMermaid, flattenSvg, hash, colorKey, colorsFor, FONT, RENDER_VERSION } from "../mods/explorer/preview/mermaid.js";
+import { renderMermaidSVG } from "../mods/explorer/preview/mermaid.bundle.js";
 
 test("splits mermaid fences out of markdown", () => {
   const md = "# T\n\ntext\n\n```mermaid\nflowchart LR\n A --> B\n```\n\nmore\n\n~~~mermaid\nsequenceDiagram\n A->>B: hi\n~~~\n";
@@ -36,7 +36,7 @@ test("the unchanged bundle runs under Node and flattenSvg removes CSS variables 
 });
 
 test("bundle keeps the files-plus banner", () => {
-  const first = fs.readFileSync(new URL("../mods/filer-pro/preview/mermaid.bundle.js", import.meta.url), "utf8").split("\n")[0];
+  const first = fs.readFileSync(new URL("../mods/explorer/preview/mermaid.bundle.js", import.meta.url), "utf8").split("\n")[0];
   assert.equal(first, "// beautiful-mermaid 1.1.3 (MIT) with elkjs (EPL-2.0) and entities (BSD-2-Clause), bundled. Rebuild: node build/build.mjs");
 });
 

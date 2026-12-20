@@ -8,7 +8,7 @@ import {
   ARCHIVE_TYPES, archiveOf, extractToLabel, ARCHIVE_PROBE_SCRIPT, ARCHIVE_SIZE_SCRIPT, EXTRACT_STOP_SCRIPT,
   parseProbe, parseSize, unescapeName, checkMembers, spaceError, missingTool,
   memberCheck, checkListing, tooManyMembers, ARCHIVE_MAX_MEMBERS, CHECK_SLICE, CHECK_INTERRUPTED,
-} from "../mods/filer-pro/lib/archives.js";
+} from "../mods/explorer/lib/archives.js";
 import { tarBuffer, zipBuffer } from "./archive-craft.js";
 import { mkTmpSync } from "./tmp-helper.js";
 

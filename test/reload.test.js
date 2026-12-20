@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createReloadGate, fileHit, watchRel, watchPlan, permsCover } from "../mods/filer-pro/lib/reload.js";
+import { createReloadGate, fileHit, watchRel, watchPlan, permsCover } from "../mods/explorer/lib/reload.js";
 
 const clock = () => { let t = 0; return { now: () => t, tick: (ms) => { t += ms; } }; };
 

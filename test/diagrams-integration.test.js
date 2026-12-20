@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { prepare } from "../mods/filer-pro/preview/prepare.js";
-import { createDiagrams } from "../mods/filer-pro/preview/diagrams.js";
+import { prepare } from "../mods/explorer/preview/prepare.js";
+import { createDiagrams } from "../mods/explorer/preview/diagrams.js";
 import { mkTmp } from "./tmp-helper.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
@@ -13,9 +13,9 @@ const theme = { background: "#101010", foreground: "#eeeeee", dim: "#888888", an
 // The real script and the real cache logic against an app folder in tmp/, with a real child process.
 test("prepare, createDiagrams and render-mermaid.mjs work together; a second run is a cache hit", async () => {
   const app = await mkTmp("app-");
-  await fs.mkdir(`${app}/mods/filer-pro`, { recursive: true });
-  await fs.cp(path.join(REPO, "mods/filer-pro/bin"), `${app}/mods/filer-pro/bin`, { recursive: true });
-  await fs.cp(path.join(REPO, "mods/filer-pro/preview"), `${app}/mods/filer-pro/preview`, { recursive: true });
+  await fs.mkdir(`${app}/mods/explorer`, { recursive: true });
+  await fs.cp(path.join(REPO, "mods/explorer/bin"), `${app}/mods/explorer/bin`, { recursive: true });
+  await fs.cp(path.join(REPO, "mods/explorer/preview"), `${app}/mods/explorer/preview`, { recursive: true });
   let execs = 0;
   const exec = (cmd, args) => new Promise((resolve, reject) => {
     execs++;
@@ -35,6 +35,6 @@ test("prepare, createDiagrams and render-mermaid.mjs work together; a second run
   await createDiagrams(deps).renderAll(again.parts, theme, () => true, () => {});
   assert.equal(execs, before, "a fresh instance finds the diagram in the cache without starting node");
   assert.deepEqual(again.parts[0].diagram, ok.diagram);
-  const left = (await fs.readdir(`${app}/data/filer-pro/diagrams`)).filter((n) => n.endsWith(".mmd") || n.endsWith(".tmp"));
+  const left = (await fs.readdir(`${app}/data/explorer/diagrams`)).filter((n) => n.endsWith(".mmd") || n.endsWith(".tmp"));
   assert.deepEqual(left, []);
 });

@@ -1,4 +1,4 @@
-// Harness for `npm run check:preview` (copies mods/filer-pro/preview into this folder, then `herdr-app check test/check-preview`): the check does not load mods/filer-pro/preview/index.js on its own
+// Harness for `npm run check:preview` (copies mods/explorer/preview into this folder, then `herdr-app check test/check-preview`): the check does not load mods/explorer/preview/index.js on its own
 // (main.js imports it only dynamically), and a mod may not import outside its folder. This mod imports the copy statically and draws every view once.
 import { View, div } from "gpui-kit";
 import { v_flex } from "gpui-base";
@@ -25,12 +25,12 @@ export default class CheckPreview extends View {
       .child(frame(view(withDiagrams, { t, font: "monospace", file: "a.md", width: 320 }, handlers)))
       .child(frame(view(plain, { t, font: "monospace", file: "b.md", width: 320 }, handlers)))
       .child(frame(view(html, { t, font: "monospace", file: "c.html", width: 320 }, handlers)))
-      .child(frame(view({ kind: "pdf", path: "data/filer-pro/images/none.png", width: 300, height: 150, page: 2, pages: 5 }, { t, font: "monospace", file: "d.pdf", width: 320 }, handlers)))
+      .child(frame(view({ kind: "pdf", path: "data/explorer/images/none.png", width: 300, height: 150, page: 2, pages: 5 }, { t, font: "monospace", file: "d.pdf", width: 320 }, handlers)))
       .children(tools({ kind: "pdf" }, { mode: "preview", canOpen: false, page: 2, pages: 5 }, t, pdfHandlers))
       .children(tools({ kind: "pdf" }, { mode: "preview", canOpen: false, page: 3, pages: 12, full: true, spread: true, percent: 100, preset: "page" }, t, pdfHandlers))
       .children(tools({ kind: "pdf" }, { mode: "preview", canOpen: false, page: 3, pages: 12, full: true, spread: false, percent: 125, preset: null }, t, pdfHandlers))
-      .child(frame(view({ kind: "pdf", path: "data/filer-pro/images/none.png", width: 300, height: 150, page: 2, pages: 5 }, { t, font: "monospace", file: "e.pdf", width: 320, pdf: { items: [{ path: "data/filer-pro/images/none.png", w: 150, h: 100 }, { path: "data/filer-pro/images/none2.png", w: 150, h: 100 }] } }, { onWidth: noop, onZoom: noop, onWheel: noop })))
-      .child(frame(view({ kind: "pdf", path: "data/filer-pro/images/none.png", width: 300, height: 150, page: 2, pages: 5 }, { t, font: "monospace", file: "f.pdf", width: 320, pdf: { items: [{ path: "data/filer-pro/images/none.png", w: 200, h: 100 }] } }, { onWidth: noop, onZoom: noop, onWheel: noop })))
+      .child(frame(view({ kind: "pdf", path: "data/explorer/images/none.png", width: 300, height: 150, page: 2, pages: 5 }, { t, font: "monospace", file: "e.pdf", width: 320, pdf: { items: [{ path: "data/explorer/images/none.png", w: 150, h: 100 }, { path: "data/explorer/images/none2.png", w: 150, h: 100 }] } }, { onWidth: noop, onZoom: noop, onWheel: noop })))
+      .child(frame(view({ kind: "pdf", path: "data/explorer/images/none.png", width: 300, height: 150, page: 2, pages: 5 }, { t, font: "monospace", file: "f.pdf", width: 320, pdf: { items: [{ path: "data/explorer/images/none.png", w: 200, h: 100 }] } }, { onWidth: noop, onZoom: noop, onWheel: noop })))
       .child(frame(largeNote("File is larger than 20 MB", t, noop)))
       .children(tools(html, { mode: "preview", canOpen: true }, t, { onToggle: noop, onOpen: noop }));
   }

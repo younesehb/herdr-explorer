@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   splitCommand, pathUri, expandTemplate, terminalArgv, guiArgv, editorMenu, TERMINAL_EDITORS, GUI_EDITORS,
-} from "../mods/filer-pro/lib/editors.js";
+} from "../mods/explorer/lib/editors.js";
 
 const NASTY = [
   "/home/u/my file.txt", "/home/u/it's \"quoted\".md", "/home/u/$HOME.txt", "/home/u/`whoami`.sh",
@@ -75,7 +75,7 @@ test("guiArgv refuses an SSH target that cannot stand in a URI or argv word (spa
   assert.deepEqual(guiArgv(vs, { path: "/a", target: "me@box.example.com" }).argv.at(-1), "vscode-remote://ssh-remote+me@box.example.com/a");
 });
 
-import { pickEditor, terminalPlan } from "../mods/filer-pro/lib/editors.js";
+import { pickEditor, terminalPlan } from "../mods/explorer/lib/editors.js";
 
 test("pickEditor: own entries first, then shipped, else the default", () => {
   const own = [{ name: "vim", command: "vim -Nu NONE" }, { name: "nvim", command: "nvim" }];

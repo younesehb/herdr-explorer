@@ -13,7 +13,7 @@ import {
   binaryToBytes,
   equalBytes,
   decodeUtf8Lossy,
-} from "../mods/filer-pro/lib/textcodec.js";
+} from "../mods/explorer/lib/textcodec.js";
 
 // Deterministic PRNG (mulberry32) so failures are reproducible.
 function prng(seed) {

@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "./tmp-helper.js";
-import { GOTO_SCRIPT, parseGoto } from "../mods/filer-pro/lib/navigate.js";
+import { GOTO_SCRIPT, parseGoto } from "../mods/explorer/lib/navigate.js";
 
 const dir = fs.realpathSync(mkTmpSync("goto-"));
 fs.mkdirSync(path.join(dir, "home/src/deep"), { recursive: true });

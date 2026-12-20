@@ -1,4 +1,4 @@
-// The question dialog (mods/filer-pro/ui/conflict.js) on stubbed gpui modules: the Move question before a move across sides (#100).
+// The question dialog (mods/explorer/ui/conflict.js) on stubbed gpui modules: the Move question before a move across sides (#100).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
@@ -18,8 +18,8 @@ const hooks = `const S = ${JSON.stringify(GPUI)};
 export async function resolve(s, c, next) { return s === "gpui-kit" || s === "gpui-base" ? { url: "stub:gpui", shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u === "stub:gpui" ? { format: "module", shortCircuit: true, source: S } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const { conflictView } = await import("../mods/filer-pro/ui/conflict.js");
-const { moveNote, moveTitle } = await import("../mods/filer-pro/lib/conflicttext.js");
+const { conflictView } = await import("../mods/explorer/ui/conflict.js");
+const { moveNote, moveTitle } = await import("../mods/explorer/lib/conflicttext.js");
 
 const t = new Proxy({}, { get: (_o, k) => k });
 const handlers = { onChoose() {}, onToggleAll() {} };
@@ -42,10 +42,10 @@ const ask = (item) => conflictView(t, { batch: "b#0", item: { name: "a.txt", isD
 test("move dialog: a remote source has a red Move and the permanent note", () => {
   const item = { from: A, machine: null, direction: "down", trash: false };
   const v = ask(item);
-  const move = byId(v, "filer-pro-choice-move");
+  const move = byId(v, "explorer-choice-move");
   assert.ok(called(move, "text_color").some(([c]) => c === "ansi1"));
   assert.equal(called(move, "bg").length, 0);
-  const note = byId(v, "filer-pro-move-note");
+  const note = byId(v, "explorer-move-note");
   assert.equal(texts(note).join(""), moveNote({ ...item, count: 1 }));
   assert.ok(called(note, "border_color").some(([c]) => c === "ansi1"));
   assert.ok(texts(v).includes(moveTitle(item)));
@@ -53,27 +53,27 @@ test("move dialog: a remote source has a red Move and the permanent note", () =>
 test("move dialog: a local source has an accent Move and the Trash note", () => {
   const item = { from: null, machine: A, direction: "up", trash: true };
   const v = ask(item);
-  const move = byId(v, "filer-pro-choice-move");
+  const move = byId(v, "explorer-choice-move");
   assert.ok(called(move, "bg").some(([c]) => c === "accent"));
   assert.ok(called(move, "text_color").some(([c]) => c === "accent_foreground"));
   assert.equal(called(move, "text_color").some(([c]) => c === "ansi1"), false);
-  const note = byId(v, "filer-pro-move-note");
+  const note = byId(v, "explorer-move-note");
   assert.equal(texts(note).join(""), "You can put the original back from the Trash.");
   assert.equal(called(note, "border_1").length, 0);
 });
 test("move dialog: no Don't show again, Cancel and Move only", () => {
   const v = ask({ from: A, machine: null, direction: "down", trash: false });
-  assert.equal(byId(v, "filer-pro-cross-dont-show"), undefined);
+  assert.equal(byId(v, "explorer-cross-dont-show"), undefined);
   assert.equal(texts(v).some((x) => x.includes("Don't show again")), false);
-  const ids = [...walk(v)].flatMap((e) => (e.calls ?? []).filter(([k]) => k === "id").map(([, a]) => a[0])).filter((i) => i.startsWith("filer-pro-choice-"));
-  assert.deepEqual(ids.sort(), ["filer-pro-choice-cancel", "filer-pro-choice-move"]);
-  assert.deepEqual(texts(byId(v, "filer-pro-choice-move")), ["Move"]);
+  const ids = [...walk(v)].flatMap((e) => (e.calls ?? []).filter(([k]) => k === "id").map(([, a]) => a[0])).filter((i) => i.startsWith("explorer-choice-"));
+  assert.deepEqual(ids.sort(), ["explorer-choice-cancel", "explorer-choice-move"]);
+  assert.deepEqual(texts(byId(v, "explorer-choice-move")), ["Move"]);
 });
 test("move dialog: the cross route names both machines and this computer", () => {
   const v = ask({ from: A, machine: B, direction: "cross", trash: false });
-  assert.deepEqual(texts(byId(v, "filer-pro-cross-route")), [A, "→", "this computer", "→", B]);
+  assert.deepEqual(texts(byId(v, "explorer-cross-route")), [A, "→", "this computer", "→", B]);
   const d = ask({ from: A, machine: null, direction: "down", trash: false });
-  assert.deepEqual(texts(byId(d, "filer-pro-cross-route")), [A, "→", "this computer"]);
+  assert.deepEqual(texts(byId(d, "explorer-cross-route")), [A, "→", "this computer"]);
   const u = ask({ from: null, machine: A, direction: "up", trash: true });
-  assert.deepEqual(texts(byId(u, "filer-pro-cross-route")), ["this computer", "→", A]);
+  assert.deepEqual(texts(byId(u, "explorer-cross-route")), ["this computer", "→", A]);
 });

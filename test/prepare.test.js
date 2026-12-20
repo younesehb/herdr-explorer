@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { prepare, prepareSteps, prepareAsync, safeLink, noteText, PREVIEW_MAX_CHARS, MAX_DIAGRAMS } from "../mods/filer-pro/preview/prepare.js";
+import { prepare, prepareSteps, prepareAsync, safeLink, noteText, PREVIEW_MAX_CHARS, MAX_DIAGRAMS } from "../mods/explorer/preview/prepare.js";
 import { withoutIntl } from "./no-intl.js";
 
 test("Markdown is truncated, stripped and split", () => {

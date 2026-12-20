@@ -1,7 +1,7 @@
-// Issue #21: what a click on a file or package row does (mods/filer-pro/lib/clicks.js).
+// Issue #21: what a click on a file or package row does (mods/explorer/lib/clicks.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileClick, folderClick, modifierKey, rowClick } from "../mods/filer-pro/lib/clicks.js";
+import { fileClick, folderClick, modifierKey, rowClick } from "../mods/explorer/lib/clicks.js";
 
 test("fileClick with a double click: one press marks, the second press opens, a third does nothing", () => {
   assert.equal(fileClick({ click_count: 1 }, true), "select");

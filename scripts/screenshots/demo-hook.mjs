@@ -1,7 +1,7 @@
 // Patches a COPY of the mod (the one in the demo instance's HERDR_APP_HOME, never the repo and never the installed mod) so every
 // screenshot state can be set from outside without mouse or keyboard: the panel polls $HERDR_APP_HOME/demo-cmd.json and
 // sets the state a click or hover would set, through the real code paths (row menu popup, Settings dialog, fullscreen dialog).
-// Usage: node scripts/screenshots/demo-hook.mjs <path of the copied mods/filer-pro>
+// Usage: node scripts/screenshots/demo-hook.mjs <path of the copied mods/explorer>
 // Commands (one JSON object, a new "id" each time): { id, op: "expand", paths: ["docs"] } | { op: "size", path } |
 // { op: "row", path } (hover look of a tree row) | { op: "menu", path, x, y, hover: "<menu entry id>" } |
 // { op: "select", paths, boxes } | { op: "rootmenu", x, y, hover } (Folder actions) | { op: "localtree", shown, root, sizes } |
@@ -56,8 +56,8 @@ const hook = `
     if (!tree) return;
     if (c.op === "expand") { for (const p of c.paths) if (!tree.folders.has(p)) this.toggle(p, cx, tree); }
     else if (c.op === "collapse") { for (const p of c.paths) if (tree.folders.has(p)) this.toggle(p, cx, tree); }
-    else if (c.op === "size") setShared("filer-pro.sizes", requestSize(shared("filer-pro.sizes"), tree.on ?? null, joinPath(tree.root, c.path), this.newId(), Date.now()));
-    else if (c.op === "localtree") setShared("filer-pro.localtree", { shown: c.shown !== false, root: c.root ?? null, sizes: c.sizes ?? null });
+    else if (c.op === "size") setShared("explorer.sizes", requestSize(shared("explorer.sizes"), tree.on ?? null, joinPath(tree.root, c.path), this.newId(), Date.now()));
+    else if (c.op === "localtree") setShared("explorer.localtree", { shown: c.shown !== false, root: c.root ?? null, sizes: c.sizes ?? null });
     else if (c.op === "row") { this.demoRow = c.path ?? null; cx.notify(); }
     else if (c.op === "select") {
       // The selection a Cmd+click or Select Files would make; "boxes" turns on the checkbox mode, an empty list ends both.
@@ -75,9 +75,9 @@ const hook = `
     else if (c.op === "jobs") { this.demoJobs = c.jobs ?? null; cx.notify(); } // shown in the transfers bar only, never run
     else if (c.op === "conflict") {
       // The question dialog as ask() opens it, with a made-up case; no batch waits for the answer.
-      setShared("filer-pro.answer", null);
-      setShared("filer-pro.pending", { batch: "demo#0", item: c.item, choices: c.choices ?? ["replace", "keep_both", "cancel"], remaining: 1 });
-      openOverlay({ mod: "filer-pro", props: { view: "conflict" }, kind: "dialog", modal: true, width: 440, height: 240 });
+      setShared("explorer.answer", null);
+      setShared("explorer.pending", { batch: "demo#0", item: c.item, choices: c.choices ?? ["replace", "keep_both", "cancel"], remaining: 1 });
+      openOverlay({ mod: "explorer", props: { view: "conflict" }, kind: "dialog", modal: true, width: 440, height: 240 });
     }
     else if (c.op === "back") { this.show(null, cx); cx.notify(); }
     else if (c.op === "close") { if (DEMO_LAST) { try { closeOverlay(DEMO_LAST); } catch {} } DEMO_LAST = null; }
@@ -86,7 +86,7 @@ const hook = `
     else if (c.op === "goto") {
       if (!tree.root) return; // as the magnifier, which is off until the tree has a root (an empty root would search the home folder)
       // The dialog as openGoto() opens it from the tree's location line, with other text in the field.
-      openOverlay({ mod: "filer-pro", props: { view: "goto", machine: tree.on, root: tree.root, tree: tree.id, value: c.value }, kind: "dialog", modal: true, width: 520, height: 430 });
+      openOverlay({ mod: "explorer", props: { view: "goto", machine: tree.on, root: tree.root, tree: tree.id, value: c.value }, kind: "dialog", modal: true, width: 520, height: 430 });
     }
     else if (c.op === "rootmenu") {
       const spec = this.folderMenu(tree);
@@ -100,21 +100,21 @@ const hook = `
       const multi = items.length >= 2 ? { items, count: items.length } : {};
       const xfer = this.transfers(tree);
       const menuState = { paste: { enabled: false }, ...xfer.state, ...rowMenuState({ name: entry.name, isDir: entry.dir, machine: tree.on, platform: window()?.platform, bundle, contents, selecting: tree.selecting === true, count: multi.count }) };
-      openOverlay({ mod: "filer-pro", props: { view: "menu", tree: tree.id, machine: tree.on, root: tree.root, path: joinPath(tree.root, c.path), isDir: entry.dir, bundle, contents, selecting: tree.selecting === true, folder: dropTarget(tree.root, c.path, dir), editor: editorMenu(this.conf), ...xfer.props, ...multi, hover: c.hover }, kind: "popup", at: { x: c.x, y: c.y }, width: MENU_WIDTH, height: menuHeight(rowMenuItems(menuState)) });
+      openOverlay({ mod: "explorer", props: { view: "menu", tree: tree.id, machine: tree.on, root: tree.root, path: joinPath(tree.root, c.path), isDir: entry.dir, bundle, contents, selecting: tree.selecting === true, folder: dropTarget(tree.root, c.path, dir), editor: editorMenu(this.conf), ...xfer.props, ...multi, hover: c.hover }, kind: "popup", at: { x: c.x, y: c.y }, width: MENU_WIDTH, height: menuHeight(rowMenuItems(menuState)) });
     }
   }
 `;
 
 patch("main.js", [
   [" openOverlay, closeOverlay,", " openOverlay as __openOverlay, closeOverlay,"],
-  ["export default class FilerPro extends View {", "let DEMO_LAST = null;\nfunction openOverlay(spec) { const id = __openOverlay(spec); DEMO_LAST = id; return id; }\n\nexport default class FilerPro extends View {"],
+  ["export default class Explorer extends View {", "let DEMO_LAST = null;\nfunction openOverlay(spec) { const id = __openOverlay(spec); DEMO_LAST = id; return id; }\n\nexport default class Explorer extends View {"],
   ["this.pollFull(cx); });", "this.pollFull(cx); this.demoPoll(cx); });"],
   ["  // The current settings of this copy:", hook + "\n  // The current settings of this copy:"],
   ['props: { view: "settings" }, kind: "dialog"', 'props: { view: "settings", ...(this.demoSettings ?? {}) }, kind: "dialog"'],
-  ["configPath: tilde(`${appHome()}/filer-pro.json`, home()) });", 'configPath: "~/.config/herdr-app/filer-pro.json" });'],
+  ["configPath: tilde(`${appHome()}/explorer.json`, home()) });", 'configPath: "~/.config/herdr-app/explorer.json" });'],
   ["force: this.force, full: id }", "force: this.force, full: id, ...(this.demoFull ?? {}) }"],
   ["        this.startFullscreen(cx);\n", "        this.startFullscreen(cx);\n        if (props().demoSpread) cx.timer.after(3000, () => { this.setLayout(true, cx); cx.timer.after(1500, () => this.showPages(2, cx)); if (props().demoZoom) this.zoomBy(props().demoZoom, cx); });\n"],
-  ['const bar = transfersBar(shared("filer-pro.jobs"), t,', 'const bar = transfersBar(this.demoJobs ?? shared("filer-pro.jobs"), t,'],
+  ['const bar = transfersBar(shared("explorer.jobs"), t,', 'const bar = transfersBar(this.demoJobs ?? shared("explorer.jobs"), t,'],
   [".when(picked || current, el => el.bg(t.selected)).hover(s => s.bg(t.hover))", ".when(picked || current, el => el.bg(t.selected)).when(path === this.demoRow, el => el.bg(t.hover)).hover(s => s.bg(t.hover))"],
 ]);
 console.log("patched", dir);

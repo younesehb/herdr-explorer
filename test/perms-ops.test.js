@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { mkTmpSync } from "./tmp-helper.js";
-import { createFileOps } from "../mods/filer-pro/lib/fileops.js";
-import { PROBE_SCRIPT, CHMOD_SCRIPT, COUNT_SCRIPT, COUNT_LIMIT } from "../mods/filer-pro/lib/perms.js";
+import { createFileOps } from "../mods/explorer/lib/fileops.js";
+import { PROBE_SCRIPT, CHMOD_SCRIPT, COUNT_SCRIPT, COUNT_LIMIT } from "../mods/explorer/lib/perms.js";
 
 const tree = () => {
   const d = fs.realpathSync(mkTmpSync("perms-"));

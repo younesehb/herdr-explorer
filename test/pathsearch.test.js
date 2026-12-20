@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "./tmp-helper.js";
-import { parseTyped, GOTO_LIST_SCRIPT, GOTO_INDEX_SCRIPT, parseEntries, score, rank, listed, suggest, LIST_BYTES, INDEX_BYTES, INDEX_DEPTH } from "../mods/filer-pro/lib/pathsearch.js";
+import { parseTyped, GOTO_LIST_SCRIPT, GOTO_INDEX_SCRIPT, parseEntries, score, rank, listed, suggest, LIST_BYTES, INDEX_BYTES, INDEX_DEPTH } from "../mods/explorer/lib/pathsearch.js";
 
 const dir = fs.realpathSync(mkTmpSync("pathsearch-"));
 const home = path.join(dir, "home");
@@ -65,7 +65,7 @@ test("rank: the whole name, then its start, then words in the path; letters in o
   assert.equal(top("maint", list)[0], "docs/maintenance.md");
   assert.deepEqual(top("zzz", list), []);
   assert.equal(score(["ab"], item("ba")), -1);
-  assert.deepEqual(top("filer nav", ["herdr-filerpro/icons/lerna.svg", "herdr-filerpro/test/navigate.test.js", "x/nav.js"]), ["herdr-filerpro/test/navigate.test.js", "herdr-filerpro/icons/lerna.svg"], "every word must match; as written beats letter by letter");
+  assert.deepEqual(top("expl nav", ["herdr-explorer/icons/lerna.svg", "herdr-explorer/test/navigate.test.js", "x/nav.js"]), ["herdr-explorer/test/navigate.test.js", "herdr-explorer/icons/lerna.svg"], "every word must match; as written beats letter by letter");
   assert.equal(top("gd", ["src/gotodialog.js", "src/GotoDialog.js", "src/agood.js"])[0], "src/GotoDialog.js", "camelCase humps");
 });
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createBatch } from "../mods/filer-pro/lib/batch.js";
+import { createBatch } from "../mods/explorer/lib/batch.js";
 
 const f = (key, exists = true, extra = {}) => ({ key, name: key, isDir: false, exists, ...extra });
 const d = (key, exists = true, extra = {}) => ({ key, name: key, isDir: true, exists, ...extra });

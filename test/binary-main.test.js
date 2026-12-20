@@ -3,12 +3,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
-import { OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { PROBE_SCRIPT, READ_SCRIPT } from "../mods/filer-pro/lib/textedit.js";
-import { SIZE_SCRIPT } from "../mods/filer-pro/lib/sizes.js";
-import { isBinaryName, looksUtf16Text, BINARY_MESSAGE } from "../mods/filer-pro/lib/binary.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
+import { OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { PROBE_SCRIPT, READ_SCRIPT } from "../mods/explorer/lib/textedit.js";
+import { SIZE_SCRIPT } from "../mods/explorer/lib/sizes.js";
+import { isBinaryName, looksUtf16Text, BINARY_MESSAGE } from "../mods/explorer/lib/binary.js";
 import { createFake } from "./fake/herdr.js";
 
 globalThis.__make = (kind) => {
@@ -40,7 +40,7 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
@@ -72,7 +72,7 @@ function fakeCx() {
   return cx;
 }
 async function loaded(cx, cfg = {}) {
-  const self = Object.assign(Object.create(FilerPro.prototype), { cfg: { ...DEFAULTS, ...cfg }, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
+  const self = Object.assign(Object.create(Explorer.prototype), { cfg: { ...DEFAULTS, ...cfg }, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx);
   await settle();
   return self;
@@ -87,7 +87,7 @@ const byId = (root, id) => [...walk(root)].find((e) => idOf(e) === id);
 const handler = (el, name) => el.calls.find(([k]) => k === name).at(-1);
 const texts = (root) => [...walk(root)].flatMap((e) => (e.kids ?? []).filter((k) => typeof k === "string"));
 const scriptRuns = (f, script) => f.execCalls.filter((c) => c.cmd === "sh" && c.args[1] === script);
-const fileReads = (f) => f.reads.filter((p) => p !== "/app/filer-pro.json");
+const fileReads = (f) => f.reads.filter((p) => p !== "/app/explorer.json");
 const readOut = (bytes, link = "n") => `file y 644 ${bytes.length} n ${link}\n${Buffer.from(bytes).toString("base64")}\n`;
 const click = (self, cx, name, n) => handler(byId(self.render(cx), `file-${name}`), "on_click")({ modifiers: {}, click_count: n }, cx);
 const shownMessage = (self, cx) => texts(self.render(cx));
@@ -360,7 +360,7 @@ test("#33 remote: a click on a ZIP never reads, downloads or opens anything, for
     assert.equal(f.execCalls.length, execsBefore, `${tag}: no exec at all`);
     assert.deepEqual(f.hcCalls.filter((a) => a[0] === "run"), [], `${tag}: no transfer`);
     assert.deepEqual(f.jobs(), {}, `${tag}: no job`);
-    assert.equal(f.store["filer-pro.request"] ?? null, null, `${tag}: no request`);
+    assert.equal(f.store["explorer.request"] ?? null, null, `${tag}: no request`);
     assert.equal(scriptRuns(f, OPEN_CHECK_SCRIPT).length, 0, tag);
     if (self.file) {
       assert.equal(self.fileError, BINARY_MESSAGE, tag);
@@ -397,10 +397,10 @@ test("#33 remote: a file that turns out binary after the read shows the message 
 test("#33: an agent request open on a binary file answers with the message and starts no app, locally and on a machine", async () => {
   for (const machine of [null, "box"]) {
     const f = host({ machine }); const cx = fakeCx(); const self = await loaded(cx);
-    f.store["filer-pro.show"] = { id: "r1", action: "open", path: `${ROOT}/a.zip`, on: machine };
+    f.store["explorer.show"] = { id: "r1", action: "open", path: `${ROOT}/a.zip`, on: machine };
     self.checkShow(cx);
     await settle();
-    const ans = f.store["filer-pro.shown"];
+    const ans = f.store["explorer.shown"];
     assert.equal(ans.hit, true);
     assert.equal(ans.result.ok, false);
     assert.equal(ans.result.error, BINARY_MESSAGE);

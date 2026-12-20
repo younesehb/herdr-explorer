@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stripMarkdownImages, stripHtmlResources, markdownSteps, htmlSteps, MAX_LINE_CHARS } from "../mods/filer-pro/preview/strip.js";
+import { stripMarkdownImages, stripHtmlResources, markdownSteps, htmlSteps, MAX_LINE_CHARS } from "../mods/explorer/preview/strip.js";
 
 test("inline and reference images become placeholders", () => {
   assert.equal(stripMarkdownImages('a ![Shot](https://example.com/p.gif "t") b'), "a [image: Shot] b");

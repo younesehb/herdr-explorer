@@ -1,4 +1,4 @@
-// Issue #58: file sizes and Calculate Size through the real panel (mods/filer-pro/main.js) with stub builders and a fake
+// Issue #58: file sizes and Calculate Size through the real panel (mods/explorer/main.js) with stub builders and a fake
 // host: the listing call with and without sizes, the size column, the menu entry and its detail, the shared request
 // that the panel runs with the 120 s limit, Too large, a failure, and Refresh.
 import { test } from "node:test";
@@ -34,9 +34,9 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
-const { numbers } = await import("../mods/filer-pro/lib/settings.js");
-const { SIZE_SCRIPT, sizeKey } = await import("../mods/filer-pro/lib/sizes.js");
+const Explorer = (await import("../mods/explorer/main.js")).default;
+const { numbers } = await import("../mods/explorer/lib/settings.js");
+const { SIZE_SCRIPT, sizeKey } = await import("../mods/explorer/lib/sizes.js");
 
 // A fake disk: folder → entries ("name/" is a folder, "name:bytes" a file with its size); `box` is an SSH machine.
 const DISK = { "/r": ["src/", "Tool.app/", "a.md:3200", "b.txt:812"], "/r/src": ["x.js:5"] };
@@ -47,7 +47,7 @@ globalThis.__impl = {
   spaces: () => [{ active: true, id: "s1", folder: "/r", machine: host.on }],
   panes: () => [{ pane: "p1", cwd: "/r", terminal: "t-p1" }],
   focused: () => ({ space: "s1", pane: "p1", terminal: "t-p1", cwd: null }),
-  notify: (n) => host.notes.push(n), readTextFile: async (path) => (path === "/app/filer-pro.json" ? host.config : null), closeOverlay: () => { host.closed++; }, openOverlay: () => "ov",
+  notify: (n) => host.notes.push(n), readTextFile: async (path) => (path === "/app/explorer.json" ? host.config : null), closeOverlay: () => { host.closed++; }, openOverlay: () => "ov",
   watchFolder: () => new Promise(() => {}),
   exec: async (cmd, args, opts = {}) => {
     host.calls.push([cmd, args.slice(2), opts]);
@@ -69,7 +69,7 @@ const CFG = { ...numbers(null), hide_system_files: true, hide_dotfiles: false };
 
 async function panel({ sizes = true, on = null } = {}) {
   Object.assign(host, { config: JSON.stringify({ show_sizes: sizes }), shared: {}, calls: [], notes: [], overlay: null, closed: 0, on, size: async () => ({ code: 0, stdout: "2400000\n", stderr: "" }) });
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { cfg: { ...CFG, show_sizes: sizes }, context: null, saved: new Map(), nav: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null, entries: new Map(), folders: new Set(), pending: new Set(), marks: {} });
   self.refresh(cx);
   await settle();
@@ -78,7 +78,7 @@ async function panel({ sizes = true, on = null } = {}) {
 // The menu, drawn by a second copy of the mod as the popup over a row.
 function menu(path, extra = {}) {
   host.overlay = { overlay: "ov", view: "menu", machine: host.on, root: "/r", path, isDir: true, folder: path, ...extra };
-  const view = Object.create(FilerPro.prototype).render(cx);
+  const view = Object.create(Explorer.prototype).render(cx);
   host.overlay = null;
   return view;
 }
@@ -109,7 +109,7 @@ test("show_sizes off: the listing gets no size argument and the rows have no siz
 
 test("show_sizes is on before the config was read (issue #73)", async () => {
   Object.assign(host, { config: null, shared: {}, calls: [], notes: [], overlay: null, closed: 0, on: null });
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { cfg: null, context: null, saved: new Map(), nav: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null, entries: new Map(), folders: new Set(), pending: new Set(), marks: {} });
   self.refresh(cx);
   await settle();
@@ -141,15 +141,15 @@ test("Calculate Size: the menu asks, the panel runs SIZE_SCRIPT once with a 120 
   const asked = [];
   host.size = async (_path, opts, argv) => { asked.push([argv, opts]); return { code: 0, stdout: "2400000\n", stderr: "" }; };
   const before = menu("/r/src");
-  const entry = findId(before, "filer-pro-menu-calculate-size");
+  const entry = findId(before, "explorer-menu-calculate-size");
   assert.equal(textOf(entry), "Calculate Size");
   called(entry, "on_click")[0][0]({}, cx);
   assert.equal(host.closed, 1, "the popup closes");
   const key = sizeKey(null, "/r/src");
-  assert.equal(host.shared["filer-pro.sizes"][key].state, "requested");
-  assert.equal(textOf(findId(menu("/r/src"), "filer-pro-menu-calculate-size-detail")), "…", "reopened while it waits");
+  assert.equal(host.shared["explorer.sizes"][key].state, "requested");
+  assert.equal(textOf(findId(menu("/r/src"), "explorer-menu-calculate-size-detail")), "…", "reopened while it waits");
   self.pollSizes(cx);
-  assert.equal(host.shared["filer-pro.sizes"][key].state, "running");
+  assert.equal(host.shared["explorer.sizes"][key].state, "running");
   assert.ok(called(findId(self.render(cx), "file-src-size"), "child").some(([c]) => called(c, "spin").length), "a spinner while it runs");
   await settle();
   assert.equal(sizeRuns().length, 1, "sizeRuns() sees a real SIZE_SCRIPT run");
@@ -157,7 +157,7 @@ test("Calculate Size: the menu asks, the panel runs SIZE_SCRIPT once with a 120 
   self.pollSizes(cx); await settle();
   assert.equal(asked.length, 1, "claimed once");
   assert.equal(textOf(cell(self.render(cx), "src")), "~2.4 MB");
-  assert.equal(textOf(findId(menu("/r/src"), "filer-pro-menu-calculate-size-detail")), "~2.4 MB");
+  assert.equal(textOf(findId(menu("/r/src"), "explorer-menu-calculate-size-detail")), "~2.4 MB");
   assert.deepEqual(host.notes, []);
   // Refresh forgets it: the size is a snapshot.
   called(findId(self.render(cx), "files-refresh"), "on_click")[0][0]({}, cx); await settle();
@@ -168,13 +168,13 @@ test("Calculate Size on a package shows its size; on a machine it runs there", a
   const self = await panel({ on: "box" });
   const asked = [];
   host.size = async (path, opts) => { asked.push([path, opts.on]); return { code: 0, stdout: "1500\n", stderr: "" }; };
-  called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+  called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
   self.pollSizes(cx); await settle();
   assert.deepEqual(asked, [["/r/src", "box"]]);
   assert.equal(textOf(cell(self.render(cx), "src")), "~1.5 kB");
 
   const local = await panel();
-  called(findId(menu("/r/Tool.app", { bundle: true }), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+  called(findId(menu("/r/Tool.app", { bundle: true }), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
   local.pollSizes(cx); await settle();
   assert.equal(textOf(cell(local.render(cx), "Tool.app")), "~2.4 MB");
 });
@@ -186,7 +186,7 @@ test("Calculate Size that uses up the time limit shows Too large to calculate; a
   Date.now = () => now;
   try {
     host.size = async () => { now += 120000; return { code: 143, stdout: "", stderr: "" }; };
-    called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+    called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
     self.pollSizes(cx); await settle();
   } finally { Date.now = realNow; }
   const c = cell(self.render(cx), "src");
@@ -195,7 +195,7 @@ test("Calculate Size that uses up the time limit shows Too large to calculate; a
   assert.match(host.notes.at(-1).body, /^Too large to calculate/);
 
   host.size = async () => ({ code: 255, stdout: "", stderr: "ssh: connect to host example.com: Connection refused\n" });
-  called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+  called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
   self.pollSizes(cx); await settle();
   assert.equal(textOf(cell(self.render(cx), "src")), "—");
   assert.deepEqual([host.notes.at(-1).title, host.notes.at(-1).level], ["Calculate Size failed", "error"]);
@@ -204,27 +204,27 @@ test("Calculate Size that uses up the time limit shows Too large to calculate; a
 test("Calculate Size with an unreadable subfolder: ~size and the tooltip in the column and on the menu entry, no toast", async () => {
   const self = await panel();
   host.size = async () => ({ code: 0, stdout: "2400000 partial\n", stderr: "" });
-  called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+  called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
   self.pollSizes(cx); await settle();
   const c = cell(self.render(cx), "src");
   assert.equal(textOf(c), "~2.4 MB");
   assert.deepEqual(called(c, "tooltip"), [["Some folders could not be read"]]);
-  const entry = findId(menu("/r/src"), "filer-pro-menu-calculate-size");
+  const entry = findId(menu("/r/src"), "explorer-menu-calculate-size");
   assert.deepEqual(called(entry, "tooltip"), [["Some folders could not be read"]]);
-  assert.equal(textOf(findId(menu("/r/src"), "filer-pro-menu-calculate-size-detail")), "~2.4 MB");
+  assert.equal(textOf(findId(menu("/r/src"), "explorer-menu-calculate-size-detail")), "~2.4 MB");
   assert.deepEqual(host.notes, []);
   // a complete sum has no tooltip on either
   host.size = async () => ({ code: 0, stdout: "2400000\n", stderr: "" });
-  called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+  called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
   self.pollSizes(cx); await settle();
   assert.deepEqual(called(cell(self.render(cx), "src"), "tooltip"), []);
-  assert.deepEqual(called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "tooltip"), []);
+  assert.deepEqual(called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "tooltip"), []);
 });
 
 test("Calculate Size: the script's timeout answer shows Too large", async () => {
   const self = await panel();
   host.size = async () => ({ code: 0, stdout: "0 timeout\n", stderr: "" });
-  called(findId(menu("/r/src"), "filer-pro-menu-calculate-size"), "on_click")[0][0]({}, cx);
+  called(findId(menu("/r/src"), "explorer-menu-calculate-size"), "on_click")[0][0]({}, cx);
   self.pollSizes(cx); await settle();
   const c = cell(self.render(cx), "src");
   assert.equal(textOf(c), "Too large");
@@ -235,8 +235,8 @@ test("Calculate Size: the script's timeout answer shows Too large", async () => 
 
 test("a panel that does not show the folder leaves the request to the one that does", async () => {
   const self = await panel();
-  host.shared["filer-pro.sizes"] = { [sizeKey("box", "/r/src")]: { state: "requested", id: "x" }, [sizeKey(null, "/elsewhere/a")]: { state: "requested", id: "y" } };
+  host.shared["explorer.sizes"] = { [sizeKey("box", "/r/src")]: { state: "requested", id: "x" }, [sizeKey(null, "/elsewhere/a")]: { state: "requested", id: "y" } };
   self.pollSizes(cx); await settle();
   assert.equal(sizeRuns().length, 0);
-  assert.equal(host.shared["filer-pro.sizes"][sizeKey("box", "/r/src")].state, "requested");
+  assert.equal(host.shared["explorer.sizes"][sizeKey("box", "/r/src")].state, "requested");
 });

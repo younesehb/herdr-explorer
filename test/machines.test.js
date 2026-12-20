@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sshTarget } from "../mods/filer-pro/lib/machines.js";
+import { sshTarget } from "../mods/explorer/lib/machines.js";
 
 const j = (m) => JSON.stringify({ machines: m });
 
@@ -11,7 +11,7 @@ test("plain ssh machine", () => {
 });
 
 test("via command", () => {
-  const err = { error: "box is connected via a command, not SSH; filer-pro needs SSH" };
+  const err = { error: "box is connected via a command, not SSH; explorer needs SSH" };
   assert.deepEqual(sshTarget(j([{ name: "box", target: "box", via: true }]), "box"), err);
   assert.deepEqual(sshTarget(j([{ name: "box", target: "box", via: "cmd" }]), "box"), err);
 });

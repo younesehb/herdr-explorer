@@ -4,24 +4,24 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { spawn, spawnSync } from "node:child_process";
-import { EXTRACT_STOP_SCRIPT } from "../mods/filer-pro/lib/archives.js";
+import { EXTRACT_STOP_SCRIPT } from "../mods/explorer/lib/archives.js";
 import { mkTmpSync } from "./tmp-helper.js";
 import { tarBuffer, zipBuffer } from "./archive-craft.js";
 
 const root = path.resolve(import.meta.dirname, "..");
-const SCRIPT = path.join(root, "mods/filer-pro/bin/extract.sh");
+const SCRIPT = path.join(root, "mods/explorer/bin/extract.sh");
 const SH = process.env.TEST_SH || "sh";
 const has = (cmd) => spawnSync("sh", ["-c", `command -v ${cmd}`], { encoding: "utf8" }).status === 0;
 const HAS_UNZIP = has("unzip"), HAS_BSDTAR = has("bsdtar"), HAS_PY = has("python3"), HAS_GZIP = has("gzip");
 
-const ENV = { ...process.env, FILER_PRO_SSH: path.join(root, "test/fake/ssh") };
-delete ENV.FILER_PRO_MACHINE;
+const ENV = { ...process.env, HERDR_EXPLORER_SSH: path.join(root, "test/fake/ssh") };
+delete ENV.HERDR_EXPLORER_MACHINE;
 
 const uid = () => `t${Math.random().toString(36).slice(2, 10)}${process.pid.toString(36)}`;
 const names = (dir) => fs.readdirSync(dir).sort();
 
 function setup() {
-  const d = mkTmpSync("filer-pro-x-");
+  const d = mkTmpSync("explorer-x-");
   for (const s of ["dest", "trash"]) fs.mkdirSync(path.join(d, s));
   return d;
 }
@@ -165,7 +165,7 @@ test("a crafted traversal archive writes nothing outside the target", () => {
   const d = setup();
   const outside = path.join(d, "outside");
   fs.mkdirSync(outside);
-  const abs = `/filer-pro-abs-${uid()}.txt`;
+  const abs = `/explorer-abs-${uid()}.txt`;
   const a = build(d, "evil.tar", tarOf([
     { name: "../escape.txt", data: "x" }, { name: abs, data: "x" },
     { name: "l", type: "symlink", target: outside }, { name: "l/pwned.txt", data: "x" }]));
@@ -232,7 +232,7 @@ test("remote through the fake ssh: extract, replace via rplace", () => {
   const d = setup();
   fs.writeFileSync(path.join(d, "dest/a.txt"), "old");
   const a = build(d, "x.tar", tarOf(files), { target: "box", plan: [["a.txt", "replace", "a.txt"]] });
-  const r = run(a, { FILER_PRO_MACHINE: "box" });
+  const r = run(a, { HERDR_EXPLORER_MACHINE: "box" });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(fs.readFileSync(path.join(a.dest, "a.txt"), "utf8"), "A");
   assert.deepEqual(names(a.dest), ["a.txt", "dir"]);
@@ -242,7 +242,7 @@ test("remote through the fake ssh: extract, replace via rplace", () => {
 test("remote: a missing tool names the machine", () => {
   const d = setup();
   const a = build(d, "x.tar.zst", Buffer.from("x"), { target: "box", tool: "zstd" });
-  const r = spawnSync(process.env.TEST_SH || "/bin/sh", [SCRIPT, ...a.list], { env: { ...ENV, PATH: restrictedBin(d), FILER_PRO_MACHINE: "box" }, encoding: "utf8" });
+  const r = spawnSync(process.env.TEST_SH || "/bin/sh", [SCRIPT, ...a.list], { env: { ...ENV, PATH: restrictedBin(d), HERDR_EXPLORER_MACHINE: "box" }, encoding: "utf8" });
   assert.equal(r.status, 1, r.stderr);
   assert.match(status(a), /zstd is not installed on box\n/);
 });

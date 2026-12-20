@@ -1,11 +1,11 @@
 # Third party notices
 
-filer-pro contains code, icons and a bundled program from the following projects. The license texts are below or in the files named.
+explorer contains code, icons and a bundled program from the following projects. The license texts are below or in the files named.
 
 ## 1. file-icons by cybertron288 (MIT)
 
 Source: https://github.com/cybertron288/herdr-mods (folder `file-icons`, commit 34e7c33).
-Adopted and adapted: the mapping from file path to icon (`mods/filer-pro/lib/icons.js`), the generated mapping table (`mods/filer-pro/icons.js`) and its use in the rows and the preview header of the file list (`mods/filer-pro/main.js`).
+Adopted and adapted: the mapping from file path to icon (`mods/explorer/lib/icons.js`), the generated mapping table (`mods/explorer/icons.js`) and its use in the rows and the preview header of the file list (`mods/explorer/main.js`).
 
 ```
 MIT License
@@ -33,7 +33,7 @@ SOFTWARE.
 
 ## 2. Material Icon Theme (MIT)
 
-Source: https://github.com/material-extensions/vscode-material-icon-theme. The SVG files under `mods/filer-pro/icons/` and the mapping rules come from this project (through file-icons, version 5.40.0 according to the header line of `mods/filer-pro/icons.js`). The license text is also included as `mods/filer-pro/LICENSE-material-icon-theme.txt`.
+Source: https://github.com/material-extensions/vscode-material-icon-theme. The SVG files under `mods/explorer/icons/` and the mapping rules come from this project (through file-icons, version 5.40.0 according to the header line of `mods/explorer/icons.js`). The license text is also included as `mods/explorer/LICENSE-material-icon-theme.txt`.
 
 ```
 The MIT License (MIT)
@@ -49,14 +49,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## 3. Files mod of Herdr (Apache-2.0)
 
-Source: https://github.com/herdrdev/herdr-app. The file list of filer-pro is a clone of the shipped mod `files` (see `cloned_from` in `mods/filer-pro/mod.json`); file-icons is based on it as well.
+Source: https://github.com/herdrdev/herdr-app. The file list of explorer is a clone of the shipped mod `files` (see `cloned_from` in `mods/explorer/mod.json`); file-icons is based on it as well.
 
 The Apache-2.0 license is documented: the repository herdrdev/herdr-app has a `LICENSE` with the Apache-2.0 text, `Cargo.toml` states `license = "Apache-2.0"`, and the GitHub API reports `apache-2.0`. In addition, the header comment of file-icons names the Files mod as Apache-2.0. The `LICENSE` names no specific copyright holder (the placeholder line "Copyright [yyyy] [name of copyright owner]" is not filled in), so none is named here. The full license text is at https://github.com/herdrdev/herdr-app/blob/main/LICENSE. Changes to the cloned mod can be traced in the Git history of this repository.
 
 ## 4. herdr-files-plus by jjongkwann (MIT)
 
 Source: https://github.com/jjongkwann/herdr-files-plus (commit b43c4e3).
-Adopted and adapted: the syntax table (`mods/filer-pro/lib/langs.js`), the Markdown and HTML preview with its toggle and Open in browser (`mods/filer-pro/preview/index.js`, `mods/filer-pro/preview/prepare.js`), the Mermaid logic (`mods/filer-pro/preview/mermaid.js`, `mods/filer-pro/preview/diagrams.js`, `mods/filer-pro/bin/render-mermaid.mjs`) and the line wrap of the source view. The Mermaid bundle `mods/filer-pro/preview/mermaid.bundle.js` is copied unchanged from this source (see 5 to 7). Every adopted file carries an origin comment as its first line.
+Adopted and adapted: the syntax table (`mods/explorer/lib/langs.js`), the Markdown and HTML preview with its toggle and Open in browser (`mods/explorer/preview/index.js`, `mods/explorer/preview/prepare.js`), the Mermaid logic (`mods/explorer/preview/mermaid.js`, `mods/explorer/preview/diagrams.js`, `mods/explorer/bin/render-mermaid.mjs`) and the line wrap of the source view. The Mermaid bundle `mods/explorer/preview/mermaid.bundle.js` is copied unchanged from this source (see 5 to 7). Every adopted file carries an origin comment as its first line.
 
 ```
 MIT License
@@ -84,7 +84,7 @@ SOFTWARE.
 
 ## 5. beautiful-mermaid by Craft Docs (MIT)
 
-Source: https://github.com/lukilabs/beautiful-mermaid, version 1.1.3. Bundled in `mods/filer-pro/preview/mermaid.bundle.js`; the mod runtime never loads it, only the Node script `mods/filer-pro/bin/render-mermaid.mjs` does.
+Source: https://github.com/lukilabs/beautiful-mermaid, version 1.1.3. Bundled in `mods/explorer/preview/mermaid.bundle.js`; the mod runtime never loads it, only the Node script `mods/explorer/bin/render-mermaid.mjs` does.
 
 ```
 MIT License
@@ -112,7 +112,7 @@ SOFTWARE.
 
 ## 6. elkjs (EPL-2.0)
 
-Source: https://github.com/kieler/elkjs, version 0.11.1 (source code available there: https://github.com/kieler/elkjs/tree/0.11.1). Bundled in `mods/filer-pro/preview/mermaid.bundle.js`, together with beautiful-mermaid.
+Source: https://github.com/kieler/elkjs, version 0.11.1 (source code available there: https://github.com/kieler/elkjs/tree/0.11.1). Bundled in `mods/explorer/preview/mermaid.bundle.js`, together with beautiful-mermaid.
 
 The bundle contains elkjs with five changes that were applied during the build in herdr-files-plus (https://github.com/jjongkwann/herdr-files-plus/blob/b43c4e3/build/build.mjs, lines 7 to 32). They are reproduced here word for word from that file: four replacements (`ELK_PATCHES`: toString, `$wnd`, `setTimeout` watchdog, `setTimeout` rethrow) and a prepended `setTimeout` shim. The bundle is taken over without further changes and is not rebuilt.
 
@@ -416,7 +416,7 @@ version(s), and exceptions or additional permissions here}.”
 
 ## 7. entities (BSD-2-Clause)
 
-Source: https://github.com/fb55/entities, version 7.0.1. Bundled in `mods/filer-pro/preview/mermaid.bundle.js`.
+Source: https://github.com/fb55/entities, version 7.0.1. Bundled in `mods/explorer/preview/mermaid.bundle.js`.
 
 ```
 Copyright (c) Felix Böhm
@@ -434,7 +434,7 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## 8. Lucide (ISC, parts MIT)
 
-Source: https://github.com/lucide-icons/lucide (tag 1.68.0, `LICENSE` identical to `main`). The glyph `mods/filer-pro/maximize.svg` (`maximize`) is taken from Lucide; `mods/filer-pro/chevron-down.svg`, `mods/filer-pro/chevron-right.svg`, `mods/filer-pro/folder.svg` and `mods/filer-pro/file.svg` came unchanged with the Files mod (section 3) and also come from Lucide. The glyphs of the settings dialog and its header button are taken unchanged from the same tag: `mods/filer-pro/settings.svg` (`settings`), `mods/filer-pro/check.svg` (`check`), `mods/filer-pro/coffee.svg` (`coffee`), `mods/filer-pro/info.svg` (`info`), `mods/filer-pro/loader-circle.svg` (`loader-circle`) and `mods/filer-pro/shield-exclamation-point.svg` (`shield-exclamation-point`). The glyphs of the edit toolbar are taken unchanged from the same tag: `mods/filer-pro/pencil.svg` (`pencil`), `mods/filer-pro/undo-2.svg` (`undo-2`), `mods/filer-pro/redo-2.svg` (`redo-2`), `mods/filer-pro/circle-x.svg` (`circle-x`), `mods/filer-pro/save.svg` (`save`) and `mods/filer-pro/copy-plus.svg` (`copy-plus`). The panel header's refresh button uses `mods/filer-pro/refresh-cw.svg` (`refresh-cw`), taken unchanged from the same tag. The glyphs of the PDF view are taken unchanged from the same tag: `mods/filer-pro/chevron-left.svg` (`chevron-left`), `mods/filer-pro/minus.svg` (`minus`), `mods/filer-pro/plus.svg` (`plus`) and `mods/filer-pro/rectangle-vertical.svg` (`rectangle-vertical`), and `mods/filer-pro/two-pages.svg`, two page outlines drawn for Filer Pro in the same style (the two-page spread button). The Filer Pro mark in the tab bar pill and the panel header is `mods/filer-pro/folder-bolt.svg`, Lucide's `folder` path from the same tag with a lightning bolt drawn inside for Filer Pro in the same style. The folder navigation of the location lines uses `mods/filer-pro/corner-left-up.svg` (`corner-left-up`) and `mods/filer-pro/folder-tree.svg` (`folder-tree`), taken unchanged from the same tag, and `mods/filer-pro/slash.svg`, a single stroke drawn for Filer Pro in the same style after Lucide's `slash` (its path changed to `M16 3 8 21`). The glyphs of the selection bar are taken unchanged from the same tag: `mods/filer-pro/download.svg` (`download`), `mods/filer-pro/copy.svg` (`copy`), `mods/filer-pro/scissors.svg` (`scissors`) and `mods/filer-pro/trash.svg` (`trash`, the glyph that older tags call `trash-2`). The glyphs of the lower tree are taken unchanged from the same tag: `mods/filer-pro/panel-bottom.svg` (`panel-bottom`, the header toggle), `mods/filer-pro/laptop.svg` (`laptop`) and `mods/filer-pro/server.svg` (`server`, the location lines) and `mods/filer-pro/x.svg` (`x`, the close button of the lower tree's location line). The Folder actions button of the location lines uses `mods/filer-pro/ellipsis.svg` (`ellipsis`), taken unchanged from the same tag. The Go to Path button of the location lines uses `mods/filer-pro/search.svg` (`search`), taken unchanged from the same tag. `mods/filer-pro/github.svg` (`github`) is not in tag 1.68.0; it is taken unchanged from tag 0.544.0, whose `LICENSE` is the same ISC text with the copyright line "Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025." Lucide is licensed under ISC; the glyphs derived from Feather (here `maximize`, `chevron-down`, `chevron-right`, `check`, `info`, `pencil`, `circle-x`, `save`, `refresh-cw`, `chevron-left`, `minus`, `plus`, `rectangle-vertical`, `corner-left-up`, `download`, `trash`, `server`, `x`, `ellipsis`, `search`) also carry the MIT license of Feather. `folder`, `file`, `settings`, `coffee`, `loader-circle`, `shield-exclamation-point`, `github`, `undo-2`, `redo-2`, `copy-plus`, `slash`, `folder-tree`, `two-pages`, `folder-bolt`, `copy`, `scissors`, `panel-bottom` and `laptop` are not on Lucide's Feather list.
+Source: https://github.com/lucide-icons/lucide (tag 1.68.0, `LICENSE` identical to `main`). The glyph `mods/explorer/maximize.svg` (`maximize`) is taken from Lucide; `mods/explorer/chevron-down.svg`, `mods/explorer/chevron-right.svg`, `mods/explorer/folder.svg` and `mods/explorer/file.svg` came unchanged with the Files mod (section 3) and also come from Lucide. The glyphs of the settings dialog and its header button are taken unchanged from the same tag: `mods/explorer/settings.svg` (`settings`), `mods/explorer/check.svg` (`check`), `mods/explorer/coffee.svg` (`coffee`), `mods/explorer/info.svg` (`info`), `mods/explorer/loader-circle.svg` (`loader-circle`) and `mods/explorer/shield-exclamation-point.svg` (`shield-exclamation-point`). The glyphs of the edit toolbar are taken unchanged from the same tag: `mods/explorer/pencil.svg` (`pencil`), `mods/explorer/undo-2.svg` (`undo-2`), `mods/explorer/redo-2.svg` (`redo-2`), `mods/explorer/circle-x.svg` (`circle-x`), `mods/explorer/save.svg` (`save`) and `mods/explorer/copy-plus.svg` (`copy-plus`). The panel header's refresh button uses `mods/explorer/refresh-cw.svg` (`refresh-cw`), taken unchanged from the same tag. The glyphs of the PDF view are taken unchanged from the same tag: `mods/explorer/chevron-left.svg` (`chevron-left`), `mods/explorer/minus.svg` (`minus`), `mods/explorer/plus.svg` (`plus`) and `mods/explorer/rectangle-vertical.svg` (`rectangle-vertical`), and `mods/explorer/two-pages.svg`, two page outlines drawn for Herdr Explorer in the same style (the two-page spread button). The Herdr Explorer mark in the tab bar pill and the panel header is `mods/explorer/folder-bolt.svg`, Lucide's `folder` path from the same tag with a lightning bolt drawn inside for Herdr Explorer in the same style. The folder navigation of the location lines uses `mods/explorer/corner-left-up.svg` (`corner-left-up`) and `mods/explorer/folder-tree.svg` (`folder-tree`), taken unchanged from the same tag, and `mods/explorer/slash.svg`, a single stroke drawn for Herdr Explorer in the same style after Lucide's `slash` (its path changed to `M16 3 8 21`). The glyphs of the selection bar are taken unchanged from the same tag: `mods/explorer/download.svg` (`download`), `mods/explorer/copy.svg` (`copy`), `mods/explorer/scissors.svg` (`scissors`) and `mods/explorer/trash.svg` (`trash`, the glyph that older tags call `trash-2`). The glyphs of the lower tree are taken unchanged from the same tag: `mods/explorer/panel-bottom.svg` (`panel-bottom`, the header toggle), `mods/explorer/laptop.svg` (`laptop`) and `mods/explorer/server.svg` (`server`, the location lines) and `mods/explorer/x.svg` (`x`, the close button of the lower tree's location line). The Folder actions button of the location lines uses `mods/explorer/ellipsis.svg` (`ellipsis`), taken unchanged from the same tag. The Go to Path button of the location lines uses `mods/explorer/search.svg` (`search`), taken unchanged from the same tag. `mods/explorer/github.svg` (`github`) is not in tag 1.68.0; it is taken unchanged from tag 0.544.0, whose `LICENSE` is the same ISC text with the copyright line "Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025." Lucide is licensed under ISC; the glyphs derived from Feather (here `maximize`, `chevron-down`, `chevron-right`, `check`, `info`, `pencil`, `circle-x`, `save`, `refresh-cw`, `chevron-left`, `minus`, `plus`, `rectangle-vertical`, `corner-left-up`, `download`, `trash`, `server`, `x`, `ellipsis`, `search`) also carry the MIT license of Feather. `folder`, `file`, `settings`, `coffee`, `loader-circle`, `shield-exclamation-point`, `github`, `undo-2`, `redo-2`, `copy-plus`, `slash`, `folder-tree`, `two-pages`, `folder-bolt`, `copy`, `scissors`, `panel-bottom` and `laptop` are not on Lucide's Feather list.
 
 ```
 ISC License

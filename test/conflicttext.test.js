@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { conflictText, conflictHint, crossTitle, crossText, CROSS_DONT_SHOW, deleteText } from "../mods/filer-pro/lib/conflicttext.js";
-import { handleRequest } from "../mods/filer-pro/lib/requests.js";
+import { conflictText, conflictHint, crossTitle, crossText, CROSS_DONT_SHOW, deleteText } from "../mods/explorer/lib/conflicttext.js";
+import { handleRequest } from "../mods/explorer/lib/requests.js";
 
 const f = (o = {}) => ({ name: "a.txt", isDir: false, ...o });
 const d = (o = {}) => f({ name: "docs", isDir: true, ...o });
@@ -101,7 +101,7 @@ test("#99 deleteText: several items list the names, at most what the item carrie
 });
 
 // ---- #100: move
-import { moveTitle, moveText, moveNote } from "../mods/filer-pro/lib/conflicttext.js";
+import { moveTitle, moveText, moveNote } from "../mods/explorer/lib/conflicttext.js";
 const A = "host-a.example.com", B = "host-b.example.com";
 test("moveTitle names both sides with this computer for the local one", () => {
   assert.equal(moveTitle({ from: A, machine: null }), `Move from ${A} to this computer?`);
@@ -110,13 +110,13 @@ test("moveTitle names both sides with this computer for the local one", () => {
 });
 test("moveText: down, up and cross for one item and for three", () => {
   const f = { size: 48_000_000, isDir: false };
-  assert.equal(moveText({ ...f, from: A, machine: null, direction: "down", count: 1 }), `1 file, 48 MB. Filer Pro copies it to this computer, checks that the copy is complete, and only then deletes the original on ${A}.`);
+  assert.equal(moveText({ ...f, from: A, machine: null, direction: "down", count: 1 }), `1 file, 48 MB. Herdr Explorer copies it to this computer, checks that the copy is complete, and only then deletes the original on ${A}.`);
   assert.equal(moveText({ ...f, isDir: true, from: A, machine: null, direction: "down", count: 1 }).startsWith("1 folder, 48 MB."), true);
-  assert.equal(moveText({ ...f, from: A, machine: null, direction: "down", count: 3 }), `3 items, 48 MB. Filer Pro copies them to this computer, checks that the copies are complete, and only then deletes the originals on ${A}.`);
-  assert.equal(moveText({ ...f, from: null, machine: A, direction: "up", count: 1 }), `1 file, 48 MB. Filer Pro copies it to ${A}, checks that the copy is complete, and then moves the original to the Trash on this computer.`);
-  assert.equal(moveText({ ...f, from: null, machine: A, direction: "up", count: 3 }), `3 items, 48 MB. Filer Pro copies them to ${A}, checks that the copies are complete, and then moves the originals to the Trash on this computer.`);
-  assert.equal(moveText({ ...f, from: A, machine: B, direction: "cross", count: 1 }), `1 file, 48 MB. The data travels through this computer. Filer Pro checks the copy on ${B}, then deletes the original on ${A}.`);
-  assert.equal(moveText({ ...f, from: A, machine: B, direction: "cross", count: 3 }), `3 items, 48 MB. The data travels through this computer. Filer Pro checks the copies on ${B}, then deletes the originals on ${A}.`);
+  assert.equal(moveText({ ...f, from: A, machine: null, direction: "down", count: 3 }), `3 items, 48 MB. Herdr Explorer copies them to this computer, checks that the copies are complete, and only then deletes the originals on ${A}.`);
+  assert.equal(moveText({ ...f, from: null, machine: A, direction: "up", count: 1 }), `1 file, 48 MB. Herdr Explorer copies it to ${A}, checks that the copy is complete, and then moves the original to the Trash on this computer.`);
+  assert.equal(moveText({ ...f, from: null, machine: A, direction: "up", count: 3 }), `3 items, 48 MB. Herdr Explorer copies them to ${A}, checks that the copies are complete, and then moves the originals to the Trash on this computer.`);
+  assert.equal(moveText({ ...f, from: A, machine: B, direction: "cross", count: 1 }), `1 file, 48 MB. The data travels through this computer. Herdr Explorer checks the copy on ${B}, then deletes the original on ${A}.`);
+  assert.equal(moveText({ ...f, from: A, machine: B, direction: "cross", count: 3 }), `3 items, 48 MB. The data travels through this computer. Herdr Explorer checks the copies on ${B}, then deletes the originals on ${A}.`);
   assert.equal(moveText({ isDir: false, from: A, machine: null, direction: "down", count: 1, size: null }).startsWith("1 file. "), true);
 });
 test("moveNote: permanent on a machine, Trash locally", () => {

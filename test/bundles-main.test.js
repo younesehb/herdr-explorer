@@ -1,12 +1,12 @@
-// Issue #14: how mods/filer-pro/main.js shows and opens macOS packages. main.js is loaded with stubbed host modules (as in
+// Issue #14: how mods/explorer/main.js shows and opens macOS packages. main.js is loaded with stubbed host modules (as in
 // test/settings-main.test.js); the builders record their calls so the drawn rows can be searched and clicked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
-import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { rowMenuItems, menuHeight } from "../mods/filer-pro/lib/menuitems.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
+import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { rowMenuItems, menuHeight } from "../mods/explorer/lib/menuitems.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -37,7 +37,7 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -71,7 +71,7 @@ function fakeCx() {
 }
 // A panel copy that has loaded ROOT through main.js's own listing.
 async function loaded(cx) {
-  const self = Object.assign(Object.create(FilerPro.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
+  const self = Object.assign(Object.create(Explorer.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx);
   await settle();
   return self;
@@ -101,8 +101,8 @@ test("local tree on macOS: packages are file rows among the files, developer pac
   assert.equal(chevron(pkg), undefined);
   assert.ok(chevron(byId(tree, "file-Tool.xcodeproj")), "a developer package keeps its chevron");
   assert.ok(chevron(byId(tree, "file-src")));
-  assert.equal(iconOf(app), "mods/filer-pro/icons/exe.svg");
-  assert.equal(iconOf(pkg), "mods/filer-pro/icons/zip.svg");
+  assert.equal(iconOf(app), "mods/explorer/icons/exe.svg");
+  assert.equal(iconOf(pkg), "mods/explorer/icons/zip.svg");
 });
 
 test("a single click on a package only marks its row; it neither opens, expands nor previews", async () => {
@@ -208,24 +208,24 @@ test("menu: Open runs open on the package, Open on a file keeps the regular-file
   const props = { overlay: "menu1", view: "menu", root: ROOT, path: `${ROOT}/Example.app`, isDir: true, bundle: true, folder: ROOT };
   const { log } = host({ props });
   const cx = fakeCx();
-  const self = Object.create(FilerPro.prototype);
-  handler(byId(self.overlayView(cx), "filer-pro-menu-open"), "on_click")({}, cx);
+  const self = Object.create(Explorer.prototype);
+  handler(byId(self.overlayView(cx), "explorer-menu-open"), "on_click")({}, cx);
   await settle();
   assert.deepEqual(execsOf(log, OPEN_BUNDLE_SCRIPT).map((e) => e.args.slice(3)), [[`${ROOT}/Example.app`, "open"]]);
   assert.deepEqual(execsOf(log, OPEN_CHECK_SCRIPT), []);
   assert.deepEqual(log.closed, ["menu1"]);
-  assert.equal(byId(self.overlayView(cx), "filer-pro-menu-open-preview").calls.some(([k]) => k === "on_click"), false, "Open in Preview is dimmed");
+  assert.equal(byId(self.overlayView(cx), "explorer-menu-open-preview").calls.some(([k]) => k === "on_click"), false, "Open in Preview is dimmed");
 });
 
 test("menu: Show Package Contents asks the panel to expand the package, Hide collapses it again", async () => {
   const props = { overlay: "menu1", view: "menu", root: ROOT, path: `${ROOT}/Example.app`, isDir: true, bundle: true, folder: ROOT };
   const { log, store } = host({ props });
   const cx = fakeCx();
-  const menu = Object.create(FilerPro.prototype);
-  const item = byId(menu.overlayView(cx), "filer-pro-menu-package-contents");
+  const menu = Object.create(Explorer.prototype);
+  const item = byId(menu.overlayView(cx), "explorer-menu-package-contents");
   assert.equal(item.kids.at(-1).kids.at(-1), "Show Package Contents");
   handler(item, "on_click")({}, cx);
-  const req = store["filer-pro.package"];
+  const req = store["explorer.package"];
   assert.deepEqual({ ...req, id: undefined }, { id: undefined, machine: null, path: `${ROOT}/Example.app`, show: true });
   assert.ok(req.id);
   assert.deepEqual(log.closed, ["menu1"]);
@@ -233,7 +233,7 @@ test("menu: Show Package Contents asks the panel to expand the package, Hide col
   // The panel picks it up at its next render: the package is a folder with a chevron, its contents load.
   globalThis.__impl.props = () => ({});
   const self = await loaded(cx);
-  store["filer-pro.package"] = { ...req, id: "p2" };
+  store["explorer.package"] = { ...req, id: "p2" };
   self.render(cx);
   await settle();
   assert.equal(self.packages.has("Example.app"), true);
@@ -252,7 +252,7 @@ test("menu: Show Package Contents asks the panel to expand the package, Hide col
 
   // Hide Package Contents from the menu collapses it too; the same id is applied only once.
   self.showPackage("Example.app", true, cx);
-  store["filer-pro.package"] = { id: "p3", machine: null, path: `${ROOT}/Example.app`, show: false };
+  store["explorer.package"] = { id: "p3", machine: null, path: `${ROOT}/Example.app`, show: false };
   self.render(cx);
   await settle();
   assert.equal(self.folders.has("Example.app"), false);
@@ -266,9 +266,9 @@ test("a package request for another machine or outside the shown folder is ignor
   const { store } = host();
   const cx = fakeCx();
   const self = await loaded(cx);
-  store["filer-pro.package"] = { id: "x1", machine: "server", path: `${ROOT}/Example.app`, show: true };
+  store["explorer.package"] = { id: "x1", machine: "server", path: `${ROOT}/Example.app`, show: true };
   self.render(cx);
-  store["filer-pro.package"] = { id: "x2", machine: null, path: "/elsewhere/Example.app", show: true };
+  store["explorer.package"] = { id: "x2", machine: null, path: "/elsewhere/Example.app", show: true };
   self.render(cx);
   await settle();
   assert.deepEqual([...self.packages], []);
@@ -292,7 +292,7 @@ test("rename of a package selects the name without the extension", async () => {
   const props = { overlay: "menu1", view: "menu", root: ROOT, path: `${ROOT}/Example.app`, isDir: true, bundle: true, folder: ROOT };
   const { log } = host({ props });
   const cx = fakeCx();
-  handler(byId(Object.create(FilerPro.prototype).overlayView(cx), "filer-pro-menu-rename"), "on_click")({}, cx);
+  handler(byId(Object.create(Explorer.prototype).overlayView(cx), "explorer-menu-rename"), "on_click")({}, cx);
   assert.equal(log.overlays.at(-1).props.view, "rename");
   assert.equal(log.overlays.at(-1).props.isDir, false, "selected like a file name: Example");
 });
@@ -321,12 +321,12 @@ test("Show and Hide Package Contents are applied without cx.notify() during rend
   let notified = 0;
   const rcx = renderCx();
   rcx.spawn = (fn) => { const a = { ...fakeCx(), notify: () => { notified++; } }; const p = Promise.resolve().then(() => fn(a)); p.catch(() => {}); return p; };
-  store["filer-pro.package"] = { id: "r1", machine: null, path: `${ROOT}/Example.app`, show: true };
+  store["explorer.package"] = { id: "r1", machine: null, path: `${ROOT}/Example.app`, show: true };
   self.render(rcx);
   await settle();
   assert.equal(self.folders.has("Example.app"), true, "shown");
   assert.ok(notified > 0, "redrawn from a task");
-  store["filer-pro.package"] = { id: "r2", machine: null, path: `${ROOT}/Example.app`, show: false };
+  store["explorer.package"] = { id: "r2", machine: null, path: `${ROOT}/Example.app`, show: false };
   notified = 0;
   self.render(rcx);
   await settle();

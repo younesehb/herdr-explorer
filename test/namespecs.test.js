@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { renameSpec, newFolderSpec } from "../mods/filer-pro/lib/namespecs.js";
+import { renameSpec, newFolderSpec } from "../mods/explorer/lib/namespecs.js";
 
 test("newFolderSpec: prefilled, fully selected, any valid name passes", () => {
   const s = newFolderSpec();

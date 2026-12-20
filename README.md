@@ -1,6 +1,6 @@
-# Filer Pro
+# Herdr Explorer
 
-![Filer Pro: the file panel for Herdr, local and remote](preview.png)
+![Herdr Explorer: the file panel for Herdr, local and remote](preview.png)
 
 **A file panel for the [Herdr app](https://herdr.dev) that works the same on your Mac and on every machine you reach over SSH.**
 
@@ -22,10 +22,10 @@
 In Herdr, ask your agent:
 
 ```text
-Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/Srv-02/herdr-filerpro/tree/main
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/younesehb/herdr-explorer/tree/main
 ```
 
-Then click `Filer Pro` in the tab bar.
+Then click `Herdr Explorer` in the tab bar.
 
 - **Needs** Herdr on macOS. SSH machines can run Linux or macOS.
 - **Update:** the gear turns gold when a new release is out; Settings shows what to ask your agent.

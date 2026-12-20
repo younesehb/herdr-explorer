@@ -1,7 +1,7 @@
 // Folder navigation (issue #59): the per-terminal override of the shown root and the state it carries along.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { paneId, shownRoot, setRoot, upOf, topOf, carry, headerPath, frontTruncate, pathChars, watchable } from "../mods/filer-pro/lib/navigate.js";
+import { paneId, shownRoot, setRoot, upOf, topOf, carry, headerPath, frontTruncate, pathChars, watchable } from "../mods/explorer/lib/navigate.js";
 
 const at = (cwd, on = null, space = "s1") => ({ cwd, on, space });
 

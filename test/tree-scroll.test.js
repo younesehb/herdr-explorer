@@ -1,6 +1,6 @@
 // Issue #5: the tree must keep its scroll position while a file is shown. The offset is GPUI's retained state of the
 // `files-tree` scroll container and lives only as long as that element is rendered every frame, so these tests render
-// the real panel (mods/filer-pro/main.js) with recording stub builders and check that the element stays in the tree,
+// the real panel (mods/explorer/main.js) with recording stub builders and check that the element stays in the tree,
 // at zero height and with the same content height, while a file is open. The scroll offset itself only exists in the
 // Herdr app: that part is a hand test.
 import { test } from "node:test";
@@ -37,7 +37,7 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 // The host: one space whose folder is `where.folder`; theme tokens come back as their own names.
 const where = { folder: "/data/project" };
@@ -52,7 +52,7 @@ const dir = (name) => ({ name, dir: true }), file = (name) => ({ name, dir: fals
 
 // A panel copy with a loaded tree: 3 entries at the root, folder "pics" open with 40 images (43 rows).
 function panel() {
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   const pics = Array.from({ length: 40 }, (_, i) => file(`img${String(i).padStart(2, "0")}.png`));
   Object.assign(self, { context: null, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx); // takes the focused location as its context (and resets the tree, as a location switch does)

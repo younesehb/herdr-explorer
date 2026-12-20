@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { openRegularFile, openChecked, afterDownload, OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { platform } from "../mods/filer-pro/lib/platform.js";
+import { openRegularFile, openChecked, afterDownload, OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { platform } from "../mods/explorer/lib/platform.js";
 import { mkTmp } from "./tmp-helper.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
@@ -226,7 +226,7 @@ test("Preview.app exists where open -a Preview finds it (macOS)", async (t) => {
 
 const QDEST = "/Users/me/Downloads/a.pdf";
 const NOW = 0x69c0f0a0 * 1000 + 999;
-const XATTR = ["xattr", ["-w", "com.apple.quarantine", "0081;69c0f0a0;Filer Pro;", QDEST]];
+const XATTR = ["xattr", ["-w", "com.apple.quarantine", "0081;69c0f0a0;Herdr Explorer;", QDEST]];
 const okExec = (calls) => async (cmd, args) => { calls.push([cmd, args]); return { code: 0, stdout: "", stderr: "" }; };
 
 test("afterDownload: reveal true reveals, open and preview run the check script with the right opener, nothing else runs", async () => {

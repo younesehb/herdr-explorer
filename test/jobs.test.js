@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createJobs } from "../mods/filer-pro/lib/jobs.js";
+import { createJobs } from "../mods/explorer/lib/jobs.js";
 import { createFake } from "./fake/herdr.js";
-import { OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { SIZE_SCRIPT } from "../mods/filer-pro/lib/sizes.js";
-import { LINKS_SCRIPT } from "../mods/filer-pro/lib/links.js";
-import { ARCHIVE_PROBE_SCRIPT, ARCHIVE_SIZE_SCRIPT, EXTRACT_STOP_SCRIPT } from "../mods/filer-pro/lib/archives.js";
-import { RESOLVE_SCRIPT, STOP_REMOVE_SCRIPT, REPLACE_CHECK_SCRIPT, LIST_SCRIPT } from "../mods/filer-pro/lib/jobs.js";
+import { OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { SIZE_SCRIPT } from "../mods/explorer/lib/sizes.js";
+import { LINKS_SCRIPT } from "../mods/explorer/lib/links.js";
+import { ARCHIVE_PROBE_SCRIPT, ARCHIVE_SIZE_SCRIPT, EXTRACT_STOP_SCRIPT } from "../mods/explorer/lib/archives.js";
+import { RESOLVE_SCRIPT, STOP_REMOVE_SCRIPT, REPLACE_CHECK_SCRIPT, LIST_SCRIPT } from "../mods/explorer/lib/jobs.js";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -14,7 +14,7 @@ import { mkTmp, mkTmpSync } from "./tmp-helper.js";
 
 const SRC = "/srv/data/a.txt";
 const DIR = "/Users/m/Downloads";
-const STATUS = "/Users/m/.config/herdr-app/filer-pro/jobs/id1.status";
+const STATUS = "/Users/m/.config/herdr-app/explorer/jobs/id1.status";
 
 function setup(over) {
   const f = createFake(over);
@@ -27,13 +27,13 @@ test("start download: hc run args, temp next to the destination", async () => {
   const job = await jobs.start(down());
   assert.deepEqual(f.hcRuns()[0], [
     "run", "--bg", "--json", "--no-parent", "--no-notify", "--name", "fs-id1", "--",
-    "sh", "/Users/m/.config/herdr-app/mods/filer-pro/bin/transfer.sh",
+    "sh", "/Users/m/.config/herdr-app/mods/explorer/bin/transfer.sh",
     "down", "new", "user@box", SRC, "/Users/m/Downloads/a.txt", "/Users/m/Downloads/.a.txt.fs-id1.part",
     STATUS, "/Users/m/.Trash",
   ]);
   assert.equal(job.state, "running");
   assert.equal(job.terminal, "term-fs-id1");
-  assert.deepEqual(f.execsOf("mkdir")[0].args, ["-p", "/Users/m/.config/herdr-app/filer-pro/jobs"]);
+  assert.deepEqual(f.execsOf("mkdir")[0].args, ["-p", "/Users/m/.config/herdr-app/explorer/jobs"]);
   assert.equal(f.jobs().id1.dest, "/Users/m/Downloads/a.txt");
 });
 
@@ -68,7 +68,7 @@ test("sshTarget error (via machine) fails the job without hc run", async () => {
   const { f, jobs } = setup({ machines: { machines: [{ name: "box", via: true, target: "x" }] } });
   const job = await jobs.start(down());
   assert.equal(job.state, "failed");
-  assert.equal(job.error, "box is connected via a command, not SSH; filer-pro needs SSH");
+  assert.equal(job.error, "box is connected via a command, not SSH; explorer needs SSH");
   assert.equal(f.hcRuns().length, 0);
   assert.deepEqual(f.notifications, [{ title: "Download failed", body: job.error, level: "error" }]);
   assert.equal(f.jobs().id1.state, "failed");
@@ -204,8 +204,8 @@ test("finished terminal with state=done: job done, terminal removed, success toa
   assert.equal(f.jobs().id1.state, "done");
   assert.equal(f.jobs().id1.percent, 100);
   assert.deepEqual(f.hcCalls.at(-1), ["rm", "term-fs-id1"]);
-  assert.deepEqual(f.notifications, [{ title: "Downloaded", body: "a.txt", level: "success", action: { name: "filer-pro.reveal" } }]);
-  assert.equal(f.store["filer-pro.last_download"], `${DIR}/a.txt`);
+  assert.deepEqual(f.notifications, [{ title: "Downloaded", body: "a.txt", level: "success", action: { name: "explorer.reveal" } }]);
+  assert.equal(f.store["explorer.last_download"], `${DIR}/a.txt`);
   assert.deepEqual(f.execsOf("rm").at(-1).args, ["-f", "--", STATUS]);
 });
 
@@ -213,39 +213,39 @@ test("a finished copy-instead job empties the Cut clipboard, a failed one keeps 
   for (const [status, kept] of [["state=done\ncode=0\n", false], ["state=failed\ncode=1\nboom\n", true]]) {
     const { f, jobs } = setup();
     await jobs.start(down());
-    f.store["filer-pro.clipboard"] = { machine: "box", path: SRC, isDir: false, at: 1, cut: true, copyJobs: ["id1"] };
+    f.store["explorer.clipboard"] = { machine: "box", path: SRC, isDir: false, at: 1, cut: true, copyJobs: ["id1"] };
     f.terminals["term-fs-id1"] = { state: "finished", exit_code: 0 };
     f.files[STATUS] = status;
     await jobs.tick();
-    assert.equal(f.store["filer-pro.clipboard"] !== null, kept);
+    assert.equal(f.store["explorer.clipboard"] !== null, kept);
   }
   const { f, jobs } = setup(); // a clipboard that names another job stays
   await jobs.start(down());
-  f.store["filer-pro.clipboard"] = { machine: "box", path: SRC, isDir: false, at: 1, cut: true, copyJobs: ["other"] };
+  f.store["explorer.clipboard"] = { machine: "box", path: SRC, isDir: false, at: 1, cut: true, copyJobs: ["other"] };
   f.terminals["term-fs-id1"] = { state: "finished", exit_code: 0 };
   f.files[STATUS] = "state=done\ncode=0\n";
   await jobs.tick();
-  assert.ok(f.store["filer-pro.clipboard"]);
+  assert.ok(f.store["explorer.clipboard"]);
 });
 
 test("#99 a finished copy-instead job takes only its item out of a Cut list", async () => {
   const { f, jobs } = setup();
   await jobs.start(down());
-  f.store["filer-pro.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }, { path: "/srv/other", isDir: false }], at: 1, cut: true, copyJobs: [{ id: "id1", path: SRC }] };
+  f.store["explorer.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }, { path: "/srv/other", isDir: false }], at: 1, cut: true, copyJobs: [{ id: "id1", path: SRC }] };
   f.terminals["term-fs-id1"] = { state: "finished", exit_code: 0 };
   f.files[STATUS] = "state=done\ncode=0\n";
   await jobs.tick();
-  assert.deepEqual(f.store["filer-pro.clipboard"], { machine: "box", items: [{ path: "/srv/other", isDir: false }], at: 1, cut: true });
+  assert.deepEqual(f.store["explorer.clipboard"], { machine: "box", items: [{ path: "/srv/other", isDir: false }], at: 1, cut: true });
 });
 test("#99 a finished copy-instead job of the last item empties the clipboard, a failed one keeps it", async () => {
   for (const [status, kept] of [["state=done\ncode=0\n", false], ["state=failed\ncode=1\nboom\n", true]]) {
     const { f, jobs } = setup();
     await jobs.start(down());
-    f.store["filer-pro.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }], at: 1, cut: true, copyJobs: [{ id: "id1", path: SRC }] };
+    f.store["explorer.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }], at: 1, cut: true, copyJobs: [{ id: "id1", path: SRC }] };
     f.terminals["term-fs-id1"] = { state: "finished", exit_code: 0 };
     f.files[STATUS] = status;
     await jobs.tick();
-    assert.equal(f.store["filer-pro.clipboard"] !== null, kept);
+    assert.equal(f.store["explorer.clipboard"] !== null, kept);
   }
 });
 
@@ -256,10 +256,10 @@ test("upload done toast has no reveal action", async () => {
   f.files[STATUS] = "state=done\ncode=0\n";
   await jobs.tick();
   assert.deepEqual(f.notifications, [{ title: "Uploaded", body: "a.txt", level: "success" }]);
-  assert.equal(f.store["filer-pro.last_download"], undefined);
+  assert.equal(f.store["explorer.last_download"], undefined);
 });
 
-const LOADS = `/Users/m/.config/herdr-app/data/filer-pro/loads/${"a".repeat(64)}`, AS = `${"a".repeat(64)}.pdf`;
+const LOADS = `/Users/m/.config/herdr-app/data/explorer/loads/${"a".repeat(64)}`, AS = `${"a".repeat(64)}.pdf`;
 test("a preview job (Load in the file view) carries preview: true, lands under `as`, keeps the source name, ends quietly", async () => {
   const { f, jobs } = setup();
   const job = await jobs.start(down({ destDir: LOADS, preview: true, as: AS }));
@@ -274,8 +274,8 @@ test("a preview job (Load in the file view) carries preview: true, lands under `
   await jobs.tick();
   assert.equal(f.jobs().id1.state, "done");
   assert.deepEqual(f.notifications, []);
-  assert.equal(f.store["filer-pro.last_download"], undefined);
-  assert.equal(f.store["filer-pro.changed"], undefined);
+  assert.equal(f.store["explorer.last_download"], undefined);
+  assert.equal(f.store["explorer.changed"], undefined);
   assert.equal(f.execsOf("open").length, 0);
 });
 
@@ -499,7 +499,7 @@ test("inspect: missing source and exec failure give an error", async () => {
 test("clearFinished drops done and cancelled after 10 s, failed stays until dismissed", async () => {
   const { f, jobs } = setup();
   for (const id of ["a", "b", "c", "d"]) {
-    f.store["filer-pro.jobs"] = {
+    f.store["explorer.jobs"] = {
       ...f.jobs(),
       [id]: { id, state: { a: "done", b: "cancelled", c: "failed", d: "running" }[id], finishedAt: f.t },
     };
@@ -674,7 +674,7 @@ test("start local: no hc machine ls, target is '-', temp next to the destination
   const job = await jobs.start(LOCAL);
   assert.equal(f.hcCalls.some((a) => a[0] === "machine"), false);
   assert.deepEqual(f.hcRuns()[0].slice(8), [
-    "sh", "/Users/m/.config/herdr-app/mods/filer-pro/bin/transfer.sh",
+    "sh", "/Users/m/.config/herdr-app/mods/explorer/bin/transfer.sh",
     "local", "new", "-", "/Users/m/Desktop/a.png", "/Users/m/git/x/a.png", "/Users/m/git/x/.a.png.fs-id1.part",
     STATUS, "/Users/m/.Trash",
   ]);
@@ -738,8 +738,8 @@ test("local done: Copied toast with reveal action, last_download set", async () 
   f.terminals["term-fs-id1"] = { state: "finished", exit_code: 0 };
   f.files[STATUS] = "state=done\ncode=0\n";
   await jobs.tick();
-  assert.deepEqual(f.notifications, [{ title: "Copied", body: "a.png", level: "success", action: { name: "filer-pro.reveal" } }]);
-  assert.equal(f.store["filer-pro.last_download"], "/Users/m/git/x/a.png");
+  assert.deepEqual(f.notifications, [{ title: "Copied", body: "a.png", level: "success", action: { name: "explorer.reveal" } }]);
+  assert.equal(f.store["explorer.last_download"], "/Users/m/git/x/a.png");
   assert.equal(f.execsOf("open").length, 0);
 });
 
@@ -883,7 +883,7 @@ test("inspect remote: a folder cannot be pasted into itself; the machine compare
   assert.ok(resolves.length > 0 && resolves.every((c) => c.on === "box"));
 });
 
-test("remote tick measures the temp on the machine; done gives Copied without reveal and sets filer-pro.changed", async () => {
+test("remote tick measures the temp on the machine; done gives Copied without reveal and sets explorer.changed", async () => {
   const { f, jobs } = setup();
   const job = await jobs.start(REMOTE);
   f.files[STATUS] = "state=done\ncode=0\n";
@@ -893,35 +893,35 @@ test("remote tick measures the temp on the machine; done gives Copied without re
   assert.ok(sizes.length > 0 && sizes.every((c) => c.on === "box"));
   assert.deepEqual(f.notifications.at(-1), { title: "Copied", body: "a.txt", level: "success" });
   assert.equal(f.execsOf("open").length, 0);
-  assert.equal(f.store["filer-pro.last_download"], undefined);
-  assert.deepEqual(f.store["filer-pro.changed"], { at: f.t });
+  assert.equal(f.store["explorer.last_download"], undefined);
+  assert.deepEqual(f.store["explorer.changed"], { at: f.t });
 });
 
 // A failed or cancelled job may have written part of a folder: without a timer (#31) only this signal reloads the tree.
-test("remote failed: Copy failed toast, and filer-pro.changed (it may have written part of it)", async () => {
+test("remote failed: Copy failed toast, and explorer.changed (it may have written part of it)", async () => {
   const { f, jobs } = setup({ runError: "boom" });
   await jobs.start(REMOTE);
   assert.equal(f.notifications.at(-1).title, "Copy failed");
-  assert.deepEqual(f.store["filer-pro.changed"], { at: f.t });
+  assert.deepEqual(f.store["explorer.changed"], { at: f.t });
 });
 
-test("a finished download also sets filer-pro.changed", async () => {
+test("a finished download also sets explorer.changed", async () => {
   const { f, jobs } = setup();
   const job = await jobs.start(down());
   f.files[STATUS] = "state=done\ncode=0\n";
   f.terminals[job.terminal] = { state: "finished", reason: "exited" };
   await jobs.tick();
-  assert.deepEqual(f.store["filer-pro.changed"], { at: f.t });
+  assert.deepEqual(f.store["explorer.changed"], { at: f.t });
 });
 
-test("a cancelled job sets filer-pro.changed too", async () => {
+test("a cancelled job sets explorer.changed too", async () => {
   const { f, jobs } = setup();
   const job = await jobs.start(REMOTE);
   f.files[STATUS] = "state=cancelled\ncode=130\n";
   f.terminals[job.terminal] = { state: "finished", reason: "exited" };
   await jobs.tick();
   assert.equal(f.jobs().id1.state, "cancelled");
-  assert.deepEqual(f.store["filer-pro.changed"], { at: f.t });
+  assert.deepEqual(f.store["explorer.changed"], { at: f.t });
 });
 
 test("killed before it could report: the temp is removed on the destination side", async () => {
@@ -1056,7 +1056,7 @@ test("inspect passes the test mount tables to the check", async () => {
 
 // REPLACE_CHECK_SCRIPT on the real file system, with tables standing in for /proc/self/mountinfo.
 test("REPLACE_CHECK_SCRIPT: mount below, through a linked path, link as target, no mount, missing folder", () => {
-  const d = mkTmpSync("filer-pro-rc-");
+  const d = mkTmpSync("explorer-rc-");
   try {
     const p = fs.realpathSync(d);
     fs.mkdirSync(`${d}/in/dir/mnt`, { recursive: true });
@@ -1263,7 +1263,7 @@ test("up and remote done with a left old copy: state done, warning toast names t
     assert.equal(job.state, "done", title);
     assert.equal(job.warning, "Could not fully remove the old copy: /srv/in/.dir.fs-old-id1");
     assert.deepEqual(f.notifications, [{ title, body: "Could not fully remove the old copy: /srv/in/.dir.fs-old-id1", level: "warning" }]);
-    assert.deepEqual(f.store["filer-pro.changed"], { at: f.t });
+    assert.deepEqual(f.store["explorer.changed"], { at: f.t });
   }
 });
 
@@ -1320,7 +1320,7 @@ test("inspect #54: a linked target counts as no folder, a missing target has no 
 
 test("settings: clearFinished(keepMs) uses the configured time", async () => {
   const { f, jobs } = setup();
-  f.store["filer-pro.jobs"] = { a: { id: "a", state: "done", finishedAt: f.t } };
+  f.store["explorer.jobs"] = { a: { id: "a", state: "done", finishedAt: f.t } };
   f.t += 3_000;
   jobs.clearFinished(5_000);
   assert.deepEqual(Object.keys(f.jobs()), ["a"]);
@@ -1353,10 +1353,10 @@ test("settings: SSH options reach transfer.sh through env, only when they differ
   assert.equal(plain[0], "sh");
   assert.deepEqual(await run({}), plain);
   assert.deepEqual((await run({ ssh_connect_timeout: 30, ssh_alive_interval: 15, ssh_alive_count: 4 })).slice(0, 5),
-    ["env", "FILER_PRO_SSH_CONNECT_TIMEOUT=30", "FILER_PRO_SSH_ALIVE_INTERVAL=15", "FILER_PRO_SSH_ALIVE_COUNT=4", "sh"]);
+    ["env", "HERDR_EXPLORER_SSH_CONNECT_TIMEOUT=30", "HERDR_EXPLORER_SSH_ALIVE_INTERVAL=15", "HERDR_EXPLORER_SSH_ALIVE_COUNT=4", "sh"]);
   // Anything that is not a whole number in range never reaches the command line: the default is used.
   assert.deepEqual(await run({ ssh_connect_timeout: "15 -o ProxyCommand=x", ssh_alive_interval: 1.5, ssh_alive_count: 4 }), plain);
-  assert.deepEqual((await run({ ssh_connect_timeout: 9999, ssh_alive_interval: 15, ssh_alive_count: 4 })).slice(0, 2), ["env", "FILER_PRO_SSH_CONNECT_TIMEOUT=300"]);
+  assert.deepEqual((await run({ ssh_connect_timeout: 9999, ssh_alive_interval: 15, ssh_alive_count: 4 })).slice(0, 2), ["env", "HERDR_EXPLORER_SSH_CONNECT_TIMEOUT=300"]);
 });
 
 // Copy between two machines (#60): the source is on `from`, the target on `machine`, scp -3 runs on this Mac.
@@ -1465,7 +1465,7 @@ test("start cross: a source machine connected via a command fails the job and na
   const { f, jobs } = setup({ machines: TWO });
   const job = await jobs.start({ ...CROSS, from: "viabox" });
   assert.equal(job.state, "failed");
-  assert.equal(job.error, "viabox is connected via a command, not SSH; filer-pro needs SSH");
+  assert.equal(job.error, "viabox is connected via a command, not SSH; explorer needs SSH");
   assert.equal(f.hcRuns().length, 0);
   const t = setup({ machines: TWO });
   assert.match((await t.jobs.start({ ...CROSS, machine: "viabox" })).error, /^viabox is connected/);
@@ -1490,7 +1490,7 @@ test("cross tick measures the temp on machine; done: Copied toast without reveal
   f.terminals[job.terminal] = { state: "finished", reason: "exited" };
   await jobs.tick();
   assert.deepEqual(f.notifications, [{ title: "Copied", body: "a.txt", level: "success" }]);
-  assert.equal(f.store["filer-pro.last_download"], undefined);
+  assert.equal(f.store["explorer.last_download"], undefined);
   const g = setup({ machines: TWO });
   const j2 = await g.jobs.start(CROSS);
   g.f.files[STATUS] = "state=failed\ncode=1\nboom\n";
@@ -1521,8 +1521,8 @@ test("recover: a gone cross job removes its temp on machine with a plain rm -rf"
 
 test("an older job snapshot without from still recovers, settles, removes its temp and ticks", async () => {
   const { f, jobs } = setup();
-  const old = { id: "old1", direction: "up", machine: "box", target: "user@box", src: "/Users/m/a.txt", name: "a.txt", destDir: "/srv/in", dest: "/srv/in/a.txt", temp: "/srv/in/.a.txt.fs-old1.part", isDir: false, mode: "new", state: "running", total: null, bytes: 0, rate: 0, percent: null, error: null, terminal: "term-old1", startedAt: f.t, lastGrowthAt: f.t, at: f.t, statusFile: "/Users/m/.config/herdr-app/filer-pro/jobs/old1.status", stalled: false, finishedAt: null };
-  f.store["filer-pro.jobs"] = { old1: old };
+  const old = { id: "old1", direction: "up", machine: "box", target: "user@box", src: "/Users/m/a.txt", name: "a.txt", destDir: "/srv/in", dest: "/srv/in/a.txt", temp: "/srv/in/.a.txt.fs-old1.part", isDir: false, mode: "new", state: "running", total: null, bytes: 0, rate: 0, percent: null, error: null, terminal: "term-old1", startedAt: f.t, lastGrowthAt: f.t, at: f.t, statusFile: "/Users/m/.config/herdr-app/explorer/jobs/old1.status", stalled: false, finishedAt: null };
+  f.store["explorer.jobs"] = { old1: old };
   f.terminals["term-old1"] = { state: "live" };
   await jobs.tick();
   assert.equal(f.jobs().old1.state, "running");
@@ -1666,8 +1666,8 @@ test("inspectArchive: the member check runs in jobs of its own; an interrupted j
 });
 
 const INFO = { name: "photos.tar.gz", stem: "photos", family: "tar", tool: "tar", need: "gzip", total: 500, destDir: DIR, entries: [{ name: "a.txt", isDir: false }, { name: "d", isDir: true }], taken: [] };
-const XSTATUS = "/Users/m/.config/herdr-app/filer-pro/jobs/id1.status";
-const XSH = "/Users/m/.config/herdr-app/mods/filer-pro/bin/extract.sh";
+const XSTATUS = "/Users/m/.config/herdr-app/explorer/jobs/id1.status";
+const XSH = "/Users/m/.config/herdr-app/mods/explorer/bin/extract.sh";
 const HEAD = ["run", "--bg", "--json", "--no-parent", "--no-notify", "--name", "fs-id1", "--"];
 
 test("startExtract here, local: argv, job fields", async () => {
@@ -1675,7 +1675,7 @@ test("startExtract here, local: argv, job fields", async () => {
   const job = await jobs.startExtract({ src: ARC, how: "here", info: INFO, plan: [{ entry: "a.txt", mode: "new", name: "a-1.txt" }, { entry: "d", mode: "skip", name: "d" }] });
   assert.deepEqual(f.hcRuns()[0], [...HEAD, "sh", XSH, "-", "tar", "gzip", ARC, "-", "-", `${DIR}/.photos.tar.gz.fs-id1.part`, DIR, XSTATUS, "/Users/m/.Trash", "a.txt", "new", "a-1.txt", "d", "skip", "d"]);
   assert.equal(f.hcCalls.some((a) => a[0] === "machine"), false);
-  assert.deepEqual(f.execsOf("mkdir")[0].args, ["-p", "/Users/m/.config/herdr-app/filer-pro/jobs"]);
+  assert.deepEqual(f.execsOf("mkdir")[0].args, ["-p", "/Users/m/.config/herdr-app/explorer/jobs"]);
   assert.deepEqual(
     [job.kind, job.direction, job.machine, job.src, job.destDir, job.name, job.dest, job.names, job.total, job.state, job.terminal, job.statusFile],
     ["extract", "local", null, ARC, DIR, "photos.tar.gz", DIR, ["a-1.txt"], 500, "running", "term-fs-id1", XSTATUS]);
@@ -1683,10 +1683,10 @@ test("startExtract here, local: argv, job fields", async () => {
   assert.deepEqual([job.bytes, job.stalled, job.finishedAt, job.error], [0, false, null, null]);
 });
 
-test("startExtract to on a machine: ssh target, FILER_PRO_MACHINE, sub folder; single file passes its name", async () => {
+test("startExtract to on a machine: ssh target, HERDR_EXPLORER_MACHINE, sub folder; single file passes its name", async () => {
   const { f, jobs } = setup();
   const job = await jobs.startExtract({ machine: "box", src: ARC, how: "to", info: { ...INFO, entries: [{ name: "photos", isDir: true }] }, plan: [{ entry: "photos", mode: "replace", name: "photos" }] });
-  assert.deepEqual(f.hcRuns()[0], [...HEAD, "env", "FILER_PRO_MACHINE=box", "sh", XSH, "user@box", "tar", "gzip", ARC, "photos", "-", `${DIR}/.photos.tar.gz.fs-id1.part`, DIR, XSTATUS, "/Users/m/.Trash", "photos", "replace", "photos"]);
+  assert.deepEqual(f.hcRuns()[0], [...HEAD, "env", "HERDR_EXPLORER_MACHINE=box", "sh", XSH, "user@box", "tar", "gzip", ARC, "photos", "-", `${DIR}/.photos.tar.gz.fs-id1.part`, DIR, XSTATUS, "/Users/m/.Trash", "photos", "replace", "photos"]);
   assert.deepEqual([job.direction, job.machine, job.name, job.dest, job.names, job.target], ["remote", "box", "photos", `${DIR}/photos`, ["photos"], "user@box"]);
   const g = setup();
   const src = `${DIR}/log.txt.gz`;
@@ -1708,7 +1708,7 @@ test("startExtract: SSH options and the machine share one env prefix; failures f
   const f = createFake();
   const jobs = createJobs({ ...f.deps(), settings: () => ({ ssh_connect_timeout: 30 }) });
   await jobs.startExtract({ machine: "box", src: ARC, how: "here", info: INFO, plan: [] });
-  assert.deepEqual(f.hcRuns()[0].slice(8, 14), ["env", "FILER_PRO_SSH_CONNECT_TIMEOUT=30", "FILER_PRO_SSH_ALIVE_INTERVAL=15", "FILER_PRO_SSH_ALIVE_COUNT=4", "FILER_PRO_MACHINE=box", "sh"]);
+  assert.deepEqual(f.hcRuns()[0].slice(8, 14), ["env", "HERDR_EXPLORER_SSH_CONNECT_TIMEOUT=30", "HERDR_EXPLORER_SSH_ALIVE_INTERVAL=15", "HERDR_EXPLORER_SSH_ALIVE_COUNT=4", "HERDR_EXPLORER_MACHINE=box", "sh"]);
   const a = setup({ runError: "no space left" });
   const bad = await a.jobs.startExtract({ src: ARC, how: "here", info: INFO, plan: [] });
   assert.deepEqual([bad.state, bad.error], ["failed", "no space left"]);
@@ -1729,10 +1729,10 @@ test("extract settle: done is a success toast without reveal, last_download or c
   f.terminals["term-fs-id1"] = { state: "finished" };
   await jobs.tick();
   assert.deepEqual(f.notifications, [{ title: "Extracted", body: "photos.tar.gz", level: "success" }]);
-  assert.equal(f.store["filer-pro.last_download"], undefined);
-  assert.equal(f.store["filer-pro.clipboard"], undefined);
+  assert.equal(f.store["explorer.last_download"], undefined);
+  assert.equal(f.store["explorer.clipboard"], undefined);
   assert.equal(f.jobs().id1.state, "done");
-  assert.ok(f.store["filer-pro.changed"]);
+  assert.ok(f.store["explorer.changed"]);
 });
 
 test("extract settle: the link warning and the old-copy text become job.warning and a warning toast", async () => {
@@ -1796,7 +1796,7 @@ test("recover: a snapshot without kind (old job) settles like a transfer", async
   const { f, jobs } = setup();
   await jobs.start(down());
   const { kind: _k, ...old } = f.jobs().id1;
-  f.store["filer-pro.jobs"] = { id1: old };
+  f.store["explorer.jobs"] = { id1: old };
   f.getFail = true;
   await jobs.recover();
   assert.equal(f.execsOf("rm").some((c) => c.args.includes("/Users/m/Downloads/.a.txt.fs-id1.part")), true);
@@ -1813,7 +1813,7 @@ test("inspectArchive: an encrypted zip is refused before anything is asked or st
 });
 
 // ---- #100: same machine, marker probe
-import { MARK_SCRIPT, UNMARK_SCRIPT, OVERLAP_SCRIPT } from "../mods/filer-pro/lib/jobs.js";
+import { MARK_SCRIPT, UNMARK_SCRIPT, OVERLAP_SCRIPT } from "../mods/explorer/lib/jobs.js";
 
 test("sameMachine: true for one SSH target under two names, false for two, null when the list fails or a name is unknown", async () => {
   const { f, jobs } = setup({ machines: { machines: [{ name: "box", target: "user@box" }, { name: "alias", target: "user@box" }, { name: "other", target: "user@other" }, { name: "cmd", via: true }] } });
@@ -1872,20 +1872,20 @@ const sh = (script, ...args) => spawnSync("sh", ["-c", script, "x", ...args], { 
 test("MARK_SCRIPT never overwrites an existing file", () => {
   const d = mkTmpSync("fs-mark-");
   assert.equal(sh(MARK_SCRIPT, d, "k1").status, 0);
-  assert.ok(fs.existsSync(`${d}/.filer-pro-mark-k1`));
-  fs.writeFileSync(`${d}/.filer-pro-mark-k2`, "mine");
+  assert.ok(fs.existsSync(`${d}/.explorer-mark-k1`));
+  fs.writeFileSync(`${d}/.explorer-mark-k2`, "mine");
   assert.equal(sh(MARK_SCRIPT, d, "k2").status, 1);
-  assert.equal(fs.readFileSync(`${d}/.filer-pro-mark-k2`, "utf8"), "mine");
+  assert.equal(fs.readFileSync(`${d}/.explorer-mark-k2`, "utf8"), "mine");
   assert.equal(sh(MARK_SCRIPT, `${d}/nope`, "k3").status, 1);
   assert.equal(sh(UNMARK_SCRIPT, d, "k1").status, 0);
-  assert.equal(fs.existsSync(`${d}/.filer-pro-mark-k1`), false);
+  assert.equal(fs.existsSync(`${d}/.explorer-mark-k1`), false);
   assert.equal(sh(UNMARK_SCRIPT, d, "k1").status, 0);
 });
 test("OVERLAP_SCRIPT finds the marker through a symlinked target folder (same)", () => {
   const d = fs.realpathSync(mkTmpSync("fs-overlap-"));
   fs.mkdirSync(`${d}/p`);
   fs.symlinkSync(`${d}/p`, `${d}/alias`);
-  fs.writeFileSync(`${d}/p/.filer-pro-mark-m1`, "");
+  fs.writeFileSync(`${d}/p/.explorer-mark-m1`, "");
   assert.equal(sh(OVERLAP_SCRIPT, `${d}/alias`, "m1", "x").stdout.trim(), "same");
   assert.equal(sh(OVERLAP_SCRIPT, `${d}/p`, "m1", "x").stdout.trim(), "same");
 });
@@ -1893,7 +1893,7 @@ test("OVERLAP_SCRIPT: a target below the source folder is inside, a sibling fold
   const d = fs.realpathSync(mkTmpSync("fs-overlap-"));
   fs.mkdirSync(`${d}/p/x/deep/er`, { recursive: true });
   fs.mkdirSync(`${d}/p/other`);
-  fs.writeFileSync(`${d}/p/.filer-pro-mark-m1`, "");
+  fs.writeFileSync(`${d}/p/.explorer-mark-m1`, "");
   assert.equal(sh(OVERLAP_SCRIPT, `${d}/p/x`, "m1", "x").stdout.trim(), "inside");
   assert.equal(sh(OVERLAP_SCRIPT, `${d}/p/x/deep/er`, "m1", "x").stdout.trim(), "inside");
   assert.equal(sh(OVERLAP_SCRIPT, `${d}/p/other`, "m1", "x").stdout.trim(), "");
@@ -1912,7 +1912,7 @@ test("OVERLAP_SCRIPT: no marker prints nothing, an unreachable folder exits 3", 
 });
 
 // ---- #100: move jobs. Every data-loss rule has its own test: the original is deleted only after a verified copy.
-import { MOVE_VERIFY_SCRIPT, KEPT_UNKNOWN, KEPT_MISMATCH, KEPT_CHANGED, KEPT_CANCELLED, KEPT_RESTART, KEPT_RESTART_DELETE, KEPT_NO_ROOT } from "../mods/filer-pro/lib/verify.js";
+import { MOVE_VERIFY_SCRIPT, KEPT_UNKNOWN, KEPT_MISMATCH, KEPT_CHANGED, KEPT_CANCELLED, KEPT_RESTART, KEPT_RESTART_DELETE, KEPT_NO_ROOT } from "../mods/explorer/lib/verify.js";
 
 const MOVE = { root: "/srv", clipAt: 1 };
 const mv = (x = {}) => down({ move: MOVE, ...x });
@@ -1922,7 +1922,7 @@ function mvSetup(over) {
   f.verifies[`box:${SRC}`] = V;
   f.verifies[`:${DIR}/a.txt`] = V;
   const states = [], orig = f.setShared;
-  f.setShared = (k, v) => { if (k === "filer-pro.jobs" && v.id1) states.push(v.id1.state); return orig(k, v); };
+  f.setShared = (k, v) => { if (k === "explorer.jobs" && v.id1) states.push(v.id1.state); return orig(k, v); };
   return { f, states, jobs: createJobs(f.deps()) };
 }
 async function finishCopy(f, jobs, status = "state=done\ncode=0\n") {
@@ -1943,8 +1943,8 @@ test("move: verified copy runs verifying, then deleting, then done moved; remove
   assert.deepEqual(f.removes(), [{ on: "box", path: SRC, root: "/srv", expect: SRC, timeout: 600000 }]);
   assert.equal(kept(f).moved, true);
   assert.equal(kept(f).kept, undefined);
-  assert.deepEqual(f.notifications, [{ title: "Moved", body: "a.txt", level: "success", action: { name: "filer-pro.reveal" } }]);
-  assert.equal(f.store["filer-pro.last_download"], `${DIR}/a.txt`);
+  assert.deepEqual(f.notifications, [{ title: "Moved", body: "a.txt", level: "success", action: { name: "explorer.reveal" } }]);
+  assert.equal(f.store["explorer.last_download"], `${DIR}/a.txt`);
 });
 test("move: verify runs with its own script and 600 s, L on the source and P on the target", async () => {
   const { f, jobs } = mvSetup();
@@ -2036,15 +2036,15 @@ test("move: the checked path moved (a link was bent) keeps the original", async 
 test("move: a failed, cancelled or stalled copy never verifies or deletes", async () => {
   for (const [status, stalled] of [["state=failed\ncode=1\nboom\n", false], ["state=cancelled\ncode=1\n", false], ["state=cancelled\ncode=1\n", true]]) {
     const { f, jobs } = mvSetup();
-    f.store["filer-pro.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }], at: 1, cut: true, root: "/srv" };
-    const clip = JSON.stringify(f.store["filer-pro.clipboard"]);
+    f.store["explorer.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }], at: 1, cut: true, root: "/srv" };
+    const clip = JSON.stringify(f.store["explorer.clipboard"]);
     await jobs.start(mv());
-    if (stalled) f.store["filer-pro.jobs"].id1.stalled = true;
+    if (stalled) f.store["explorer.jobs"].id1.stalled = true;
     await finishCopy(f, jobs, status);
     assert.equal(verifyCalls(f).length, 1, "only the check before the copy");
     assert.deepEqual(f.removes(), []);
     assert.equal(f.fileOpsCalls.filter((c) => c[0] === "check").length, 1);
-    assert.equal(JSON.stringify(f.store["filer-pro.clipboard"]), clip);
+    assert.equal(JSON.stringify(f.store["explorer.clipboard"]), clip);
     assert.equal(kept(f).moved, undefined);
   }
 });
@@ -2126,7 +2126,7 @@ test("recover: verifying and deleting snapshots end kept", async () => {
   const { f, jobs } = mvSetup();
   const snap = (id, state) => ({ id, state, direction: "down", machine: "box", src: SRC, name: "a.txt", dest: `${DIR}/a.txt`, move: { root: "/srv", clipAt: 1, srcOn: "box", physical: SRC, before: parse(V) } });
   const parse = () => ({});
-  f.store["filer-pro.jobs"] = { v: snap("v", "verifying"), d: snap("d", "deleting") };
+  f.store["explorer.jobs"] = { v: snap("v", "verifying"), d: snap("d", "deleting") };
   await jobs.recover();
   assert.equal(f.jobs().v.kept, KEPT_RESTART);
   assert.equal(f.jobs().d.kept, KEPT_RESTART_DELETE);
@@ -2164,7 +2164,7 @@ test("a move job snapshot without a complete move record never deletes", async (
   for (const cut of ["physical", "before", "root"]) {
     const { f, jobs } = mvSetup();
     await jobs.start(mv());
-    const j = f.store["filer-pro.jobs"].id1;
+    const j = f.store["explorer.jobs"].id1;
     delete j.move[cut];
     await finishCopy(f, jobs);
     assert.equal(kept(f).kept, KEPT_UNKNOWN, cut);
@@ -2204,32 +2204,32 @@ test("start move: the source is verified before the copy and its bytes are the t
 test("move clipboard: moved drops its item, kept keeps the Cut, copyJobs is not used", async () => {
   const clip = () => ({ machine: "box", items: [{ path: SRC, isDir: false }, { path: "/srv/data/b.txt", isDir: false }], at: 1, cut: true, root: "/srv", copyJobs: ["id1"] });
   const a = mvSetup();
-  a.f.store["filer-pro.clipboard"] = clip();
+  a.f.store["explorer.clipboard"] = clip();
   await a.jobs.start(mv());
   await finishCopy(a.f, a.jobs);
-  assert.deepEqual(a.f.store["filer-pro.clipboard"].items, [{ path: "/srv/data/b.txt", isDir: false }]);
-  assert.equal(a.f.store["filer-pro.clipboard"].cut, true);
+  assert.deepEqual(a.f.store["explorer.clipboard"].items, [{ path: "/srv/data/b.txt", isDir: false }]);
+  assert.equal(a.f.store["explorer.clipboard"].cut, true);
   const b = mvSetup();
   b.f.verifies[`:${DIR}/a.txt`] = "timeout";
-  b.f.store["filer-pro.clipboard"] = clip();
+  b.f.store["explorer.clipboard"] = clip();
   await b.jobs.start(mv());
   await finishCopy(b.f, b.jobs);
-  assert.deepEqual(b.f.store["filer-pro.clipboard"], clip());
+  assert.deepEqual(b.f.store["explorer.clipboard"], clip());
   const c = mvSetup(); // another Cut
-  c.f.store["filer-pro.clipboard"] = { ...clip(), at: 2 };
+  c.f.store["explorer.clipboard"] = { ...clip(), at: 2 };
   await c.jobs.start(mv());
   await finishCopy(c.f, c.jobs);
-  assert.deepEqual(c.f.store["filer-pro.clipboard"], { ...clip(), at: 2 });
+  assert.deepEqual(c.f.store["explorer.clipboard"], { ...clip(), at: 2 });
   const d = mvSetup(); // the last item: the Cut is empty
-  d.f.store["filer-pro.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }], at: 1, cut: true, root: "/srv" };
+  d.f.store["explorer.clipboard"] = { machine: "box", items: [{ path: SRC, isDir: false }], at: 1, cut: true, root: "/srv" };
   await d.jobs.start(mv());
   await finishCopy(d.f, d.jobs);
-  assert.equal(d.f.store["filer-pro.clipboard"], null);
+  assert.equal(d.f.store["explorer.clipboard"], null);
   const e = mvSetup(); // a clipboard on another machine
-  e.f.store["filer-pro.clipboard"] = { ...clip(), machine: "other" };
+  e.f.store["explorer.clipboard"] = { ...clip(), machine: "other" };
   await e.jobs.start(mv());
   await finishCopy(e.f, e.jobs);
-  assert.equal(e.f.store["filer-pro.clipboard"].items.length, 2);
+  assert.equal(e.f.store["explorer.clipboard"].items.length, 2);
 });
 test("keep_both move verifies the new name and deletes the source name", async () => {
   const { f, jobs } = mvSetup();

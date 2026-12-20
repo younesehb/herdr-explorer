@@ -4,11 +4,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { MOUNT_FN } from "../mods/filer-pro/lib/fileops.js";
+import { MOUNT_FN } from "../mods/explorer/lib/fileops.js";
 import { mkTmp, mkTmpSync } from "./tmp-helper.js";
 
 const root = path.resolve(import.meta.dirname, "..");
-const SCRIPT = path.join(root, "mods/filer-pro/bin/transfer.sh");
+const SCRIPT = path.join(root, "mods/explorer/bin/transfer.sh");
 const scratch = [];
 after(() => {
   for (const d of scratch) fs.rmSync(d, { recursive: true, force: true });
@@ -16,14 +16,14 @@ after(() => {
 
 const ENV = {
   ...process.env,
-  FILER_PRO_SCP: path.join(root, "test/fake/scp"),
-  FILER_PRO_SSH: path.join(root, "test/fake/ssh"),
+  HERDR_EXPLORER_SCP: path.join(root, "test/fake/scp"),
+  HERDR_EXPLORER_SSH: path.join(root, "test/fake/ssh"),
 };
 delete ENV.FAKE_SLEEP;
 delete ENV.FAKE_FAIL;
 
 function setup() {
-  const d = mkTmpSync("filer-pro-");
+  const d = mkTmpSync("explorer-");
   scratch.push(d);
   for (const s of ["src", "dst", "trash"]) fs.mkdirSync(path.join(d, s));
   return d;
@@ -306,7 +306,7 @@ test("local new: file with nasty name arrives exact, target is ignored", () => {
   const nasty = "a b'c [1]*?.txt";
   const a = localArgs(d, "new", nasty);
   fs.writeFileSync(a.src, "hello");
-  const r = run(a, { FILER_PRO_CP: path.join(root, "test/fake/cp") });
+  const r = run(a, { HERDR_EXPLORER_CP: path.join(root, "test/fake/cp") });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(fs.readFileSync(a.dest, "utf8"), "hello");
   assert.deepEqual(names(path.join(d, "dst")), [nasty]);
@@ -400,7 +400,7 @@ test("local: SIGTERM mid copy gives cancelled, no temp, no dest", async () => {
   const a = localArgs(d, "new", "folder");
   mkTree(a.src);
   const marker = `5.${Math.floor(100000 + Math.random() * 899999)}`;
-  const p = spawn(process.env.TEST_SH || "sh", [SCRIPT, ...a.list], { env: { ...ENV, FILER_PRO_CP: path.join(root, "test/fake/cp"), FAKE_SLEEP: marker }, stdio: "ignore" });
+  const p = spawn(process.env.TEST_SH || "sh", [SCRIPT, ...a.list], { env: { ...ENV, HERDR_EXPLORER_CP: path.join(root, "test/fake/cp"), FAKE_SLEEP: marker }, stdio: "ignore" });
   const closed = closing(p);
   assert.ok(await waitFor(() => running(marker)), "the copy should be running");
   p.kill("SIGTERM");
@@ -444,7 +444,7 @@ test("cross: scp gets -3, the masked source on box2 and the temp on box", () => 
   fs.writeFileSync(wrap, `#!/bin/sh\nfor a; do printf '%s\\n' "$a"; done >> '${log}'\nexec '${path.join(root, "test/fake/scp")}' "$@"\n`, { mode: 0o755 });
   const a = args(d, "cross", "new", "a [1]*.txt");
   fs.writeFileSync(a.src, "x");
-  const r = run(a, { FILER_PRO_SCP: wrap });
+  const r = run(a, { HERDR_EXPLORER_SCP: wrap });
   assert.equal(r.status, 0, r.stderr);
   const argv = fs.readFileSync(log, "utf8").split("\n");
   assert.ok(argv.includes("-3"), argv.join(" "));
@@ -481,7 +481,7 @@ test("remote: cancel stops a copy that outlives the dropped connection, and remo
   const a = args(d, "remote", "new", "folder", id);
   mkTree(a.src);
   const marker = `5.${Math.floor(100000 + Math.random() * 899999)}`;
-  const env = { ...ENV, FILER_PRO_SSH: path.join(root, "test/fake/ssh-detach"), FAKE_SLEEP: marker };
+  const env = { ...ENV, HERDR_EXPLORER_SSH: path.join(root, "test/fake/ssh-detach"), FAKE_SLEEP: marker };
   const p = spawn(process.env.TEST_SH || "sh", [SCRIPT, ...a.list], { env, stdio: "ignore" });
   const closed = closing(p);
   assert.ok(await waitFor(() => running(marker)), "the remote copy should be running");
@@ -502,7 +502,7 @@ test("remote: cancel with a csh login shell on the machine still stops the copy 
   const a = args(d, "remote", "new", "folder", id);
   mkTree(a.src);
   const marker = `5.${Math.floor(100000 + Math.random() * 899999)}`;
-  const env = { ...ENV, FILER_PRO_SSH: path.join(root, "test/fake/ssh-detach"), FAKE_SLEEP: marker, FAKE_LOGIN: "/bin/csh" };
+  const env = { ...ENV, HERDR_EXPLORER_SSH: path.join(root, "test/fake/ssh-detach"), FAKE_SLEEP: marker, FAKE_LOGIN: "/bin/csh" };
   const p = spawn(process.env.TEST_SH || "sh", [SCRIPT, ...a.list], { env, stdio: "ignore" });
   const closed = closing(p, 6000);
   assert.ok(await waitFor(() => running(marker)), "the remote copy should be running");
@@ -588,7 +588,7 @@ for (const dir of ["up", "remote", "cross"]) {
 }
 
 // ---- Mount guard before Replace (issue #31). The tables stand in for /proc/self/mountinfo and `mount`
-// (FILER_PRO_MOUNTINFO / FILER_PRO_MOUNTS, tests only). Mount points are physical paths: on macOS the temp
+// (HERDR_EXPLORER_MOUNTINFO / HERDR_EXPLORER_MOUNTS, tests only). Mount points are physical paths: on macOS the temp
 // folder is /var/... and its physical spelling /private/var/..., so the guard must resolve the folder first.
 const infoLine = (mp) => `36 35 98:0 / ${mp} rw,relatime shared:1 - ext4 /dev/sdb1 rw\n`;
 const bsdLine = (mp) => `/dev/disk9s1 on ${mp} (hfs, local, nodev, nosuid, nobrowse)\n`;
@@ -613,8 +613,8 @@ for (const dir of ["up", "remote", "cross"]) {
         else mkTree(a.src);
         const mp = mountedDest(d, a);
         const env = table === "mountinfo"
-          ? { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") }
-          : { FILER_PRO_MOUNTINFO: path.join(d, "none"), FILER_PRO_MOUNTS: path.join(d, "bsd.txt") };
+          ? { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") }
+          : { HERDR_EXPLORER_MOUNTINFO: path.join(d, "none"), HERDR_EXPLORER_MOUNTS: path.join(d, "bsd.txt") };
         fs.writeFileSync(path.join(d, table === "mountinfo" ? "info.txt" : "bsd.txt"), table === "mountinfo" ? infoLine(mp) : bsdLine(mp));
         const r = run(a, env);
         assert.notEqual(r.status, 0);
@@ -636,7 +636,7 @@ for (const dir of ["up", "remote", "cross"]) {
     a.list[4] = path.join(d, "lnk", "folder");
     a.list[5] = path.join(d, "lnk", path.basename(a.temp));
     fs.writeFileSync(path.join(d, "info.txt"), infoLine(mp));
-    const r = run(a, { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") });
+    const r = run(a, { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") });
     assert.notEqual(r.status, 0);
     assert.match(status(a), MOUNT_REFUSED);
     assert.ok(untouched(a));
@@ -648,7 +648,7 @@ for (const dir of ["up", "remote", "cross"]) {
     mkTree(a.src);
     mountedDest(d, a);
     fs.writeFileSync(path.join(d, "info.txt"), infoLine(`${fs.realpathSync(path.join(d, "dst"))}/folder-other/mnt`));
-    const r = run(a, { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") });
+    const r = run(a, { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") });
     assert.equal(r.status, 0, r.stderr);
     assert.match(status(a), /^state=done\ncode=0\n/);
     assert.deepEqual(names(a.dest), ["-x ü.md", "sub"]);
@@ -662,7 +662,7 @@ for (const dir of ["up", "remote", "cross"]) {
     fs.writeFileSync(path.join(d, "elsewhere", "mnt", "precious.txt"), "precious");
     fs.symlinkSync(path.join(d, "elsewhere"), a.dest);
     fs.writeFileSync(path.join(d, "info.txt"), infoLine(`${fs.realpathSync(path.join(d, "elsewhere"))}/mnt`));
-    const r = run(a, { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") });
+    const r = run(a, { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") });
     assert.equal(r.status, 0, r.stderr);
     assert.equal(fs.lstatSync(a.dest).isSymbolicLink(), false);
     assert.equal(fs.readFileSync(path.join(d, "elsewhere", "mnt", "precious.txt"), "utf8"), "precious");
@@ -686,8 +686,8 @@ for (const dir of ["up", "remote", "cross"]) {
       if (!caseInsensitive(d)) return t.skip("the file system here tells letter case apart");
       const mp = mountedDest(d, old);
       const env = table === "mountinfo"
-        ? { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") }
-        : { FILER_PRO_MOUNTINFO: path.join(d, "none"), FILER_PRO_MOUNTS: path.join(d, "bsd.txt") };
+        ? { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") }
+        : { HERDR_EXPLORER_MOUNTINFO: path.join(d, "none"), HERDR_EXPLORER_MOUNTS: path.join(d, "bsd.txt") };
       fs.writeFileSync(path.join(d, table === "mountinfo" ? "info.txt" : "bsd.txt"), table === "mountinfo" ? infoLine(mp) : bsdLine(mp));
       const r = run(a, env);
       assert.notEqual(r.status, 0);
@@ -705,7 +705,7 @@ for (const dir of ["up", "remote", "cross"]) {
     const mp = mountedDest(d, old);
     fs.mkdirSync(a.dest);
     fs.writeFileSync(path.join(d, "info.txt"), infoLine(mp));
-    const r = run(a, { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") });
+    const r = run(a, { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(names(a.dest), ["-x ü.md", "sub"]);
     assert.ok(untouched(old));
@@ -728,8 +728,8 @@ for (const dir of ["up", "remote", "cross"]) {
       const mp = mountedDest(d, old);
       assert.ok(mp.includes(NFD), "the mount point must be in the stored form");
       const env = table === "mountinfo"
-        ? { FILER_PRO_MOUNTINFO: path.join(d, "info.txt") }
-        : { FILER_PRO_MOUNTINFO: path.join(d, "none"), FILER_PRO_MOUNTS: path.join(d, "bsd.txt") };
+        ? { HERDR_EXPLORER_MOUNTINFO: path.join(d, "info.txt") }
+        : { HERDR_EXPLORER_MOUNTINFO: path.join(d, "none"), HERDR_EXPLORER_MOUNTS: path.join(d, "bsd.txt") };
       fs.writeFileSync(path.join(d, table === "mountinfo" ? "info.txt" : "bsd.txt"), table === "mountinfo" ? infoLine(mp) : bsdLine(mp));
       const r = run(a, env);
       assert.notEqual(r.status, 0);
@@ -847,23 +847,23 @@ test("transfer.sh carries MOUNT_FN unchanged and both judge the same cases alike
   assert.deepEqual(hits, [1, 1, 0, 1, 1, 0, 1, 1, 0, ci, ci, ci, 0]);
 });
 
-// Settings: FILER_PRO_SSH_* set the ssh options of scp and ssh; anything but digits falls back to the default, because
+// Settings: HERDR_EXPLORER_SSH_* set the ssh options of scp and ssh; anything but digits falls back to the default, because
 // the options are word-split into the command line (a value like "15 -o ProxyCommand=x" must never become options).
-test("SSH options come from FILER_PRO_SSH_*; non-digit values fall back to the defaults", () => {
+test("SSH options come from HERDR_EXPLORER_SSH_*; non-digit values fall back to the defaults", () => {
   const d = setup();
   const log = path.join(d, "scp.log"), wrap = path.join(d, "scp-wrap");
   fs.writeFileSync(wrap, `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${path.join(root, "test/fake/scp")}' "$@"\n`, { mode: 0o755 });
   const once = (name, env) => {
     fs.writeFileSync(path.join(d, "src", name), "x");
     fs.rmSync(log, { force: true });
-    const r = run(args(d, "down", "new", name), { FILER_PRO_SCP: wrap, ...env });
+    const r = run(args(d, "down", "new", name), { HERDR_EXPLORER_SCP: wrap, ...env });
     assert.equal(r.status, 0, r.stderr);
     return fs.readFileSync(log, "utf8");
   };
   assert.match(once("a.txt", {}), /-o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 /);
-  assert.match(once("b.txt", { FILER_PRO_SSH_CONNECT_TIMEOUT: "30", FILER_PRO_SSH_ALIVE_INTERVAL: "5", FILER_PRO_SSH_ALIVE_COUNT: "9" }),
+  assert.match(once("b.txt", { HERDR_EXPLORER_SSH_CONNECT_TIMEOUT: "30", HERDR_EXPLORER_SSH_ALIVE_INTERVAL: "5", HERDR_EXPLORER_SSH_ALIVE_COUNT: "9" }),
     /-o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=5 -o ServerAliveCountMax=9 /);
-  const bad = once("c.txt", { FILER_PRO_SSH_CONNECT_TIMEOUT: "15 -o ProxyCommand=x", FILER_PRO_SSH_ALIVE_INTERVAL: "", FILER_PRO_SSH_ALIVE_COUNT: "-1" });
+  const bad = once("c.txt", { HERDR_EXPLORER_SSH_CONNECT_TIMEOUT: "15 -o ProxyCommand=x", HERDR_EXPLORER_SSH_ALIVE_INTERVAL: "", HERDR_EXPLORER_SSH_ALIVE_COUNT: "-1" });
   assert.match(bad, /-o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 /);
   assert.doesNotMatch(bad, /ProxyCommand/);
 });

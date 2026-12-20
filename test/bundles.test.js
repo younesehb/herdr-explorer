@@ -3,10 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
-import { BUNDLE_EXTENSIONS, isBundle, markBundles, treeDir, sortsAsFolder, bundleIcon } from "../mods/filer-pro/lib/bundles.js";
-import { openBundle, OPEN_BUNDLE_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { rowMenuItems, menuHeight } from "../mods/filer-pro/lib/menuitems.js";
-import { visibleRows } from "../mods/filer-pro/lib/tree.js";
+import { BUNDLE_EXTENSIONS, isBundle, markBundles, treeDir, sortsAsFolder, bundleIcon } from "../mods/explorer/lib/bundles.js";
+import { openBundle, OPEN_BUNDLE_SCRIPT } from "../mods/explorer/lib/open.js";
+import { rowMenuItems, menuHeight } from "../mods/explorer/lib/menuitems.js";
+import { visibleRows } from "../mods/explorer/lib/tree.js";
 import { mkTmp } from "./tmp-helper.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -61,12 +61,12 @@ test("a package acts as a folder in the tree only while its contents are shown; 
 });
 
 test("package icons come from the shipped set: app, package and document icons, light variants included", () => {
-  assert.equal(bundleIcon("Example.app", true), "mods/filer-pro/icons/exe.svg");
-  assert.equal(bundleIcon("Setup.PKG", true), "mods/filer-pro/icons/zip.svg");
-  assert.equal(bundleIcon("Notes.rtfd", true), "mods/filer-pro/icons/word.svg");
+  assert.equal(bundleIcon("Example.app", true), "mods/explorer/icons/exe.svg");
+  assert.equal(bundleIcon("Setup.PKG", true), "mods/explorer/icons/zip.svg");
+  assert.equal(bundleIcon("Notes.rtfd", true), "mods/explorer/icons/word.svg");
   for (const name of ["Example.app", "Setup.pkg", "Notes.rtfd"]) {
     const p = bundleIcon(name, false);
-    assert.match(p, /^mods\/filer-pro\/icons\/[a-z_-]+\.svg$/);
+    assert.match(p, /^mods\/explorer\/icons\/[a-z_-]+\.svg$/);
     assert.ok(existsSync(path.join(REPO, p)), `${p} exists`);
   }
 });
@@ -89,7 +89,7 @@ test("the row menu of a package: Open and Show Package Contents, the file-only e
   const labels = items.filter((i) => !i.separator).map((i) => i.label);
   assert.deepEqual(labels.slice(0, 6), ["Open", "Open in Preview", "Open in Editor", "Edit in Terminal", "Show in Finder", "Show Package Contents"]);
   const pkg = items.find((i) => i.action === "package_contents");
-  assert.equal(pkg.id, "filer-pro-menu-package-contents");
+  assert.equal(pkg.id, "explorer-menu-package-contents");
   assert.equal(enabled(items, "open"), true);
   assert.equal(enabled(items, "package_contents"), true);
   for (const a of ["open_preview", "open_editor", "edit_terminal"]) assert.equal(enabled(items, a), false, a);
@@ -137,7 +137,7 @@ test("openBundle opens a package folder with exactly the opener and its resolved
 test("openBundle uses the real macOS opener: open <path>", async () => {
   const calls = [];
   const exec = async (cmd, args) => { calls.push([cmd, args]); return { code: 0 }; };
-  const { platform } = await import("../mods/filer-pro/lib/platform.js");
+  const { platform } = await import("../mods/explorer/lib/platform.js");
   await openBundle("/Users/example/Downloads/Example.app", { exec, notify: () => {}, platform });
   assert.deepEqual(calls, [["sh", ["-c", OPEN_BUNDLE_SCRIPT, "sh", "/Users/example/Downloads/Example.app", "open"]]]);
 });

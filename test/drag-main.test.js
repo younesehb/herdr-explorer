@@ -1,7 +1,7 @@
 // Issue #102: rows as drag sources, drop routing (main.js stubbed as in localtree-main.test.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dragSpec, dropPlan, pressMemory } from "../mods/filer-pro/lib/dragsource.js";
+import { dragSpec, dropPlan, pressMemory } from "../mods/explorer/lib/dragsource.js";
 import { register } from "node:module";
 
 globalThis.__make = (kind) => {
@@ -33,7 +33,7 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const UP = "/home/u/project", LOW = "/Users/example/Downloads";
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r)); };
@@ -55,7 +55,7 @@ function panel() {
   const e = (name, dir = false) => ({ name, dir });
   const up = mk("follow", "box", UP, { "": [e("report.pdf"), e("src", true)] });
   const low = mk("pinned", null, LOW, { "": [e("a.txt")] });
-  const self = Object.assign(Object.create(FilerPro.prototype), {
+  const self = Object.assign(Object.create(Explorer.prototype), {
     _trees: { follow: up, pinned: low }, cfg: {}, saved: new Map(), request: (r) => reqs.push(r),
     visible: (tree) => (tree === up ? [{ path: "report.pdf", entry: e("report.pdf"), depth: 0 }, { path: "src", entry: e("src", true), depth: 0 }] : [{ path: "a.txt", entry: e("a.txt"), depth: 0 }]),
     clickRow() { this.clicked = true; }, dropOtherSelection: () => false, chevron: () => null, sizeCell: () => null,

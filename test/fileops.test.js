@@ -5,12 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { after } from "node:test";
-import { joinPath } from "../mods/filer-pro/lib/names.js";
+import { joinPath } from "../mods/explorer/lib/names.js";
 import { mkTmp, mkTmpSync } from "./tmp-helper.js";
 import {
   validateName, renameCheck, normalizePath, guardVerdict, parseGuard, createFileOps, successToast, deleteErrorToast, REMOVE_TIMEOUT_MS,
   GUARD_SCRIPT, RENAME_SCRIPT, REMOVE_SCRIPT, CONFIRM_SCRIPT, MKDIR_SCRIPT, SAME_FN,
-} from "../mods/filer-pro/lib/fileops.js";
+} from "../mods/explorer/lib/fileops.js";
 
 test("validateName", () => {
   assert.equal(validateName("report.pdf"), null);
@@ -564,7 +564,7 @@ test("GUARD_SCRIPT: real top-level folders are refused although they are above n
 
 // Only names that do not exist: should the refusal ever break, rm and mv find nothing to act on.
 test("REMOVE_SCRIPT and RENAME_SCRIPT refuse an entry directly below /", () => {
-  const top = `/filer-pro-test-no-such-entry-${process.pid}`;
+  const top = `/explorer-test-no-such-entry-${process.pid}`;
   assert.equal(fs.existsSync(top), false);
   assert.equal(sh(REMOVE_SCRIPT, [top, top]).status, 2);
   assert.equal(sh(RENAME_SCRIPT, [top, `${top}-2`, "0", top]).status, 2);

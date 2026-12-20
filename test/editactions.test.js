@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { editInTerminal, openInEditor } from "../mods/filer-pro/lib/editors.js";
+import { editInTerminal, openInEditor } from "../mods/explorer/lib/editors.js";
 
 const cfg = (over = {}) => async () => ({ terminal_editor: "vi", terminal_editors: [], gui_editor: "VS Code", gui_editors: [], ...over });
 const MACHINES = JSON.stringify({ machines: [{ name: "box", target: "me@box" }, { name: "jump", via: "kubectl exec" }] });
@@ -75,7 +75,7 @@ test("openInEditor: remote file resolves the SSH target and runs the remote temp
 
 test("openInEditor: machine lookup problems become error notices and nothing runs", async () => {
   for (const [over, body] of [
-    [{}, "jump is connected via a command, not SSH; filer-pro needs SSH"],
+    [{}, "jump is connected via a command, not SSH; explorer needs SSH"],
     [{ hc: async () => { throw new Error("hc gone"); } }, "hc gone"],
     [{ hc: async () => ({ code: 1, stdout: "", stderr: "nope" }) }, "Cannot read the machine list"],
   ]) {

@@ -1,4 +1,4 @@
-// Issue #59: folder navigation through the real panel (mods/filer-pro/main.js) with stub builders and a fake host:
+// Issue #59: folder navigation through the real panel (mods/explorer/main.js) with stub builders and a fake host:
 // Up, Go to /, Back to the terminal's folder, the override per terminal that a cd does not end, and that the
 // listing, git and the folder watch use the shown root.
 import { test } from "node:test";
@@ -34,7 +34,7 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 // A fake disk: folder → entries ("name/" is a folder). Two terminals p1 and p2; host.focus names the focused one.
 const DISK = {
@@ -69,7 +69,7 @@ const settle = async () => { for (let i = 0; i < 50; i++) await new Promise((r) 
 
 async function panel() {
   host.focus = "p1"; host.cwd = { p1: "/home/u/git/one", p2: "/home/u/git/one" }; host.shared = {}; host.calls = []; host.watched = []; host.notes = [];
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { context: null, saved: new Map(), nav: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null, entries: new Map(), folders: new Set(), pending: new Set(), marks: {} });
   self.refresh(cx);
   await settle();

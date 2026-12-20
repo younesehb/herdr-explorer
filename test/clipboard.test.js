@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clipEntry, clipItems, sameClip, pastePlan, pasteState, MOVE_ROOT_ERROR } from "../mods/filer-pro/lib/clipboard.js";
+import { clipEntry, clipItems, sameClip, pastePlan, pasteState, MOVE_ROOT_ERROR } from "../mods/explorer/lib/clipboard.js";
 
 const L = clipEntry({ on: null, items: [{ path: "/Users/m/a.txt", isDir: false }], at: 1 });
 const R = clipEntry({ on: "box", items: [{ path: "/srv/d", isDir: true }], at: 2 });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { icon, BASE } from "../mods/filer-pro/lib/icons.js";
+import { icon, BASE } from "../mods/explorer/lib/icons.js";
 
 const svg = id => `${BASE}/icons/${id}.svg`;
 
@@ -63,14 +63,14 @@ test("the base path comes from the one constant", () => {
   assert.ok(icon("a.ts", false, false, true).startsWith(`${BASE}/`));
 });
 
-test("every returned SVG exists under mods/filer-pro/icons", () => {
+test("every returned SVG exists under mods/explorer/icons", () => {
   const sample = [
     ["src", true], ["node_modules", true], [".github", true], [".github/workflows", true], ["zzz", true],
     ["package.json", false], ["Dockerfile", false], ["README.md", false], ["x.spec.ts", false], ["x.ts", false],
     ["a.py", false], ["b.rs", false], ["c.go", false], ["d.png", false], ["e.sh", false], ["vercel.json", false],
     ["src/bashly-strings.yaml", false], ["zzz.unknown", false], ["LICENSE", false], [".gitignore", false],
   ];
-  const root = path.resolve(import.meta.dirname, "../mods/filer-pro");
+  const root = path.resolve(import.meta.dirname, "../mods/explorer");
   for (const [p, dir] of sample) for (const open of dir ? [false, true] : [false]) for (const dark of [true, false]) {
     const rel = icon(p, dir, open, dark);
     assert.ok(rel.startsWith(`${BASE}/`), rel);

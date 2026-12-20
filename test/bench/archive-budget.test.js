@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "../tmp-helper.js";
 
-const MOD = path.resolve(import.meta.dirname, "..", "..", "mods", "filer-pro");
+const MOD = path.resolve(import.meta.dirname, "..", "..", "mods", "explorer");
 const HAS_HERDR = spawnSync("herdr-app", ["--version"], { encoding: "utf8" }).status === 0;
 
 // A probe output of N members (node_modules paths, one folder per ten), built from one block of 1,000 lines with

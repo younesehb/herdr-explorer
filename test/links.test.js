@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import { mkTmpSync } from "./tmp-helper.js";
 import path from "node:path";
-import { LINKS_SCRIPT, parseLinks, linkWarning } from "../mods/filer-pro/lib/links.js";
+import { LINKS_SCRIPT, parseLinks, linkWarning } from "../mods/explorer/lib/links.js";
 
 function run(dir, cwd, okStatus = 0) {
   const r = spawnSync("sh", ["-c", LINKS_SCRIPT, "links", dir], { encoding: "utf8", cwd });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { langOf, extOf, previewKind } from "../mods/filer-pro/lib/langs.js";
+import { langOf, extOf, previewKind } from "../mods/explorer/lib/langs.js";
 
 test("langOf knows extensions, names and the fallback", () => {
   assert.equal(langOf("a/b.ts"), "js");

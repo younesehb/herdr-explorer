@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barHeight, rowHeight, errorLines, BAR_MAX_H, ERROR_CHARS_PER_LINE } from "../mods/filer-pro/lib/barsize.js";
+import { barHeight, rowHeight, errorLines, BAR_MAX_H, ERROR_CHARS_PER_LINE } from "../mods/explorer/lib/barsize.js";
 
 const job = (id, state = "running", extra = {}) => ({ id, state, name: `f${id}.txt`, bytes: 0, total: 59000, ...extra });
 

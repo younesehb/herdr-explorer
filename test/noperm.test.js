@@ -6,12 +6,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { mkTmpSync } from "./tmp-helper.js";
-import { LIST_SCRIPT, LIST_DENIED, NO_LIST_MESSAGE, folderMissing, visibleRows } from "../mods/filer-pro/lib/tree.js";
-import { READ_SCRIPT, PROBE_SCRIPT, VERIFY_SCRIPT, parseRead, parseProbe, parseVerify, checkEditable } from "../mods/filer-pro/lib/textedit.js";
-import { readResult, NO_SEARCH_MESSAGE, GONE_MESSAGE } from "../mods/filer-pro/lib/readfile.js";
+import { LIST_SCRIPT, LIST_DENIED, NO_LIST_MESSAGE, folderMissing, visibleRows } from "../mods/explorer/lib/tree.js";
+import { READ_SCRIPT, PROBE_SCRIPT, VERIFY_SCRIPT, parseRead, parseProbe, parseVerify, checkEditable } from "../mods/explorer/lib/textedit.js";
+import { readResult, NO_SEARCH_MESSAGE, GONE_MESSAGE } from "../mods/explorer/lib/readfile.js";
 
 const FAKE_SSH = path.resolve(import.meta.dirname, "fake", "ssh");
-const root = process.getuid?.() === 0 ? null : mkTmpSync("filer-pro-noperm-");
+const root = process.getuid?.() === 0 ? null : mkTmpSync("explorer-noperm-");
 const opts = { skip: root === null && "root ignores permission bits" };
 const q = (s) => `'${s.replaceAll("'", "'\\''")}'`;
 

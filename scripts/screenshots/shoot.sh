@@ -13,7 +13,7 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 S="$ROOT/scripts/screenshots"
 RAW="$ROOT/tmp/shots-raw"
-export DEMO_HOOK=1 HERDR_APP_HOME="$ROOT/tmp/shots-home" HC_SESSION=filerpro-shots
+export DEMO_HOOK=1 HERDR_APP_HOME="$ROOT/tmp/shots-home" HC_SESSION=explorer-shots
 DEMO="${DEMO_DIR:-$HOME/acme-app}"
 want() { [ $# -eq 0 ] && return 0; for w in "$@"; do [ "$w" = "$CARD" ] && return 0; done; return 1; }
 ONLY="$*"
@@ -27,7 +27,7 @@ n=0
 cmd() { n=$((n + 1)); printf '{"id":"c%s",%s}' "$n" "$1" > "$HERDR_APP_HOME/demo-cmd.json"; sleep "${2:-2.5}"; }
 # Open a file in the panel through a request file and wait for its answer.
 openfile() {
-  local id="r$RANDOM$n" dir="$HERDR_APP_HOME/filer-pro/requests"
+  local id="r$RANDOM$n" dir="$HERDR_APP_HOME/explorer/requests"
   n=$((n + 1)); echo '{"action":"open","path":"'"$DEMO/$1"'"}' > "$dir/$id.json"
   for _ in $(seq 1 30); do [ -f "$dir/$id.result.json" ] && break; sleep 1; done
   grep -q '"ok": true' "$dir/$id.result.json" || { echo "open $1 failed" >&2; exit 1; }
@@ -73,7 +73,7 @@ inst space > /dev/null
 sleep 5
 herdr-app do layout.show '{"id":"panel"}' > /dev/null
 sleep 4
-[ -d "$HERDR_APP_HOME/filer-pro/requests" ] || { echo "the panel did not start" >&2; exit 1; }
+[ -d "$HERDR_APP_HOME/explorer/requests" ] || { echo "the panel did not start" >&2; exit 1; }
 
 # Files in the panel (preview.png, formats.png). At app zoom 2 the web views (Markdown, Mermaid, PDF, HTML) draw at the wrong scale.
 if { w preview || w formats; } && [ "$Z" = 2 ]; then echo "preview, formats: skipped (the file views draw at the wrong scale at app zoom 2; shoot them on a Retina display)" >&2; fi
@@ -104,21 +104,21 @@ shot browse-tree
 cmd '"op":"menu","path":"README.md",'"$(at 1000 118)"'' 1; shot browse-menu; closeall
 # editors.png: src open, Open in VS Code hovered
 cmd '"op":"collapse","paths":["assets","docs"]' 1; shot editors-tree
-cmd '"op":"menu","path":".env.example",'"$(at 1000 118)"',"hover":"filer-pro-menu-open-editor"' 1; shot editors-menu; closeall
+cmd '"op":"menu","path":".env.example",'"$(at 1000 118)"',"hover":"explorer-menu-open-editor"' 1; shot editors-menu; closeall
 # extract.png: an archive row, Extract to hovered
 cmd '"op":"collapse","paths":["src"]'
 cmd '"op":"expand","paths":["assets"]' 1; shot extract-tree
-cmd '"op":"menu","path":"assets/release.zip",'"$(at 1000 118)"',"hover":"filer-pro-menu-extract-to"' 1; shot extract-menu; closeall
+cmd '"op":"menu","path":"assets/release.zip",'"$(at 1000 118)"',"hover":"explorer-menu-extract-to"' 1; shot extract-menu; closeall
 # show-as-root.png: a folder row, Show as Root hovered
 cmd '"op":"collapse","paths":["assets"]'
 cmd '"op":"expand","paths":["docs"]' 1; shot root-tree
-cmd '"op":"menu","path":"src",'"$(at 1000 118)"',"hover":"filer-pro-menu-show-as-root"' 1; shot root-menu; closeall
+cmd '"op":"menu","path":"src",'"$(at 1000 118)"',"hover":"explorer-menu-show-as-root"' 1; shot root-menu; closeall
 # edit-terminal.png: the vi split and the row menu with Edit in Terminal hovered
 cmd '"op":"collapse","paths":["assets","src"]'
 herdr-app do terminal.open '{"argv":["vi","-n","+3",".env.example"],"folder":"'"$DEMO"'","place":"right"}' > /dev/null
 sleep 4
 cmd '"op":"row","path":".env.example"' 1
-cmd '"op":"menu","path":".env.example",'"$(at 1130 205)"',"hover":"filer-pro-menu-edit-terminal"' 2; shot edit-terminal
+cmd '"op":"menu","path":".env.example",'"$(at 1130 205)"',"hover":"explorer-menu-edit-terminal"' 2; shot edit-terminal
 fi
 if w select; then
 # select.png: three files picked in the checkbox mode, the selection bar and the short menu for all of them
@@ -127,7 +127,7 @@ cmd '"op":"row"' 0.5
 cmd '"op":"collapse","paths":["assets","docs"]' 1
 cmd '"op":"expand","paths":["src"]' 1
 cmd '"op":"select","paths":["src/api.ts","src/app.tsx","src/checkout.ts"],"boxes":true' 2; shot select-tree
-cmd '"op":"menu","path":"src/app.tsx",'"$(at 1000 118)"',"hover":"filer-pro-menu-copy"' 1; shot select-menu; closeall
+cmd '"op":"menu","path":"src/app.tsx",'"$(at 1000 118)"',"hover":"explorer-menu-copy"' 1; shot select-menu; closeall
 cmd '"op":"select","paths":[]' 1
 fi
 if w goto; then
@@ -158,15 +158,15 @@ cmd '"op":"localtree","shown":true,"root":"'"$DEMO"'"' 6
 cmd '"op":"expand","paths":["docs"]' 4
 cmd '"op":"expand","paths":["src"],"tree":"pinned"' 3
 shot machine-tree
-cmd '"op":"menu","path":"docs/report.pdf",'"$(at 1000 118)"',"hover":"filer-pro-menu-download-here"' 1; shot machine-menu; closeall
+cmd '"op":"menu","path":"docs/report.pdf",'"$(at 1000 118)"',"hover":"explorer-menu-download-here"' 1; shot machine-menu; closeall
 # folder-actions.png: the Folder actions of the devbox tree, Upload Folder… hovered
-cmd '"op":"rootmenu",'"$(at 1000 118)"',"hover":"filer-pro-menu-upload-folder"' 1; shot folder-menu; closeall
+cmd '"op":"rootmenu",'"$(at 1000 118)"',"hover":"explorer-menu-upload-folder"' 1; shot folder-menu; closeall
 # hero (preview.png): three files of devbox ticked in the checkbox mode, the menu for all with Download to This Mac
 settled
 cmd '"op":"collapse","paths":["docs"]' 2
 cmd '"op":"select","paths":["README.md","index.html","package.json"],"boxes":true' 2
 settled; shot hero-tree
-cmd '"op":"menu","path":"README.md",'"$(at 1000 118)"',"hover":"filer-pro-menu-download-here"' 1; shot hero-menu; closeall
+cmd '"op":"menu","path":"README.md",'"$(at 1000 118)"',"hover":"explorer-menu-download-here"' 1; shot hero-menu; closeall
 cmd '"op":"select","paths":[]' 1
 # transfers.png: a download from devbox in the transfers bar (shown only, nothing runs) and the conflict dialog
 cmd '"op":"jobs","jobs":{"demo1":{"id":"demo1","name":"site-backup.tar","direction":"down","machine":"devbox","state":"running","bytes":3400000000,"total":13000000000,"rate":598000000,"percent":26,"startedAt":1}}' 2

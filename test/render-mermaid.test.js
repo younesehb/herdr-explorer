@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { spawnSync, spawn } from "node:child_process";
-import { RENDER_VERSION, FONT } from "../mods/filer-pro/preview/mermaid.js";
+import { RENDER_VERSION, FONT } from "../mods/explorer/preview/mermaid.js";
 import { mkTmp } from "./tmp-helper.js";
 
 const REPO = path.resolve(import.meta.dirname, "..");
-const SCRIPT = path.join(REPO, "mods/filer-pro/bin/render-mermaid.mjs");
+const SCRIPT = path.join(REPO, "mods/explorer/bin/render-mermaid.mjs");
 const run = (args, script = SCRIPT) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 const tmp = () => mkTmp("render-");
 const gone = (p) => assert.rejects(fs.access(p));
@@ -56,7 +56,7 @@ test("a missing bundle is reported in one line", async () => {
   await fs.mkdir(`${dir}/m/bin`, { recursive: true });
   await fs.mkdir(`${dir}/m/preview`, { recursive: true });
   await fs.copyFile(SCRIPT, `${dir}/m/bin/render-mermaid.mjs`);
-  await fs.copyFile(path.join(REPO, "mods/filer-pro/preview/mermaid.js"), `${dir}/m/preview/mermaid.js`);
+  await fs.copyFile(path.join(REPO, "mods/explorer/preview/mermaid.js"), `${dir}/m/preview/mermaid.js`);
   await fs.writeFile(`${dir}/d.mmd`, "flowchart LR\n A --> B");
   const r = run([`${dir}/d.mmd`, `${dir}/d`, "{}"], `${dir}/m/bin/render-mermaid.mjs`);
   assert.equal(r.status, 1);
@@ -66,7 +66,7 @@ test("a missing bundle is reported in one line", async () => {
 test("a SVG with an image or an external reference is discarded", async () => {
   const dir = await tmp();
   // beautiful-mermaid has no image syntax; the check is exercised through its exported predicate.
-  const { unsafeSvg } = await import("../mods/filer-pro/bin/render-mermaid.mjs");
+  const { unsafeSvg } = await import("../mods/explorer/bin/render-mermaid.mjs");
   assert.equal(unsafeSvg('<svg><image href="https://example.com/x.png"/></svg>'), true);
   assert.equal(unsafeSvg('<svg><use href="https://example.com/x.svg#a"/></svg>'), true);
   assert.equal(unsafeSvg('<svg><use xlink:href="data:image/png;base64,AA"/></svg>'), true);

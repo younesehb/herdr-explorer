@@ -1,12 +1,12 @@
-// Issue #3: how mods/filer-pro/main.js applies the settings (list limits, tree depth, refresh interval, the dialog's
+// Issue #3: how mods/explorer/main.js applies the settings (list limits, tree depth, refresh interval, the dialog's
 // change signal, keep_done_seconds, the preview limits) and drives the settings dialog. main.js is loaded with stubbed
 // host modules (as in test/tree-scroll.test.js); the builders record their calls so the drawn tree can be searched.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import fs from "node:fs/promises";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -39,7 +39,7 @@ export class InputState { static new(o) { const s = new InputState(); s.v = o.va
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -71,7 +71,7 @@ function fakeCx() {
     spawn: (fn) => { const p = Promise.resolve().then(() => fn(cx)); p.catch(() => {}); return p; } };
   return { cx, timers };
 }
-const panel = (cfg) => Object.assign(Object.create(FilerPro.prototype), { cfg: { ...DEFAULTS, ...cfg }, entries: new Map(), folders: new Set() });
+const panel = (cfg) => Object.assign(Object.create(Explorer.prototype), { cfg: { ...DEFAULTS, ...cfg }, entries: new Map(), folders: new Set() });
 
 // Every element of a drawn tree, depth first.
 function* walk(e) {
@@ -119,7 +119,7 @@ test("settings: list limits cut the entries, tree_depth stops the rows, the limi
 test("settings: update_check false makes the gold gear plain at the next render", () => {
   const release = { at: 1, local: "1.0.0", latest: "v9.9.9" };
   const draw = (cfg) => {
-    host({ files: { "/app/mods/filer-pro/mod.json": '{"version":"1.0.0"}' }, store: { "filer-pro.update": release } });
+    host({ files: { "/app/mods/explorer/mod.json": '{"version":"1.0.0"}' }, store: { "explorer.update": release } });
     const self = panel(cfg);
     Object.assign(self, { reload: { signal: () => false, take: () => false }, saved: new Map(), jobs: {}, perf: null, root: "/data", on: null, file: null, marks: {}, version: "1.0.0" });
     self.context = { key: JSON.stringify({ cwd: "/data", on: null, space: "s1" }), cwd: "/data", on: null };
@@ -131,9 +131,9 @@ test("settings: update_check false makes the gold gear plain at the next render"
 });
 
 test("settings: the refresh tick follows refresh_seconds, and a saved dialog reloads the config at once", async () => {
-  const h = host({ files: { "/app/filer-pro.json": '{"refresh_seconds": 5}', "/app/mods/filer-pro/mod.json": '{"version":"1.0.0"}' } });
+  const h = host({ files: { "/app/explorer.json": '{"refresh_seconds": 5}', "/app/mods/explorer/mod.json": '{"version":"1.0.0"}' } });
   const { cx, timers } = fakeCx();
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   self.init({}, cx);
   await settle();
   assert.equal(self.conf.refresh_seconds, 5);
@@ -147,13 +147,13 @@ test("settings: the refresh tick follows refresh_seconds, and a saved dialog rel
   const fast = timers.find((t) => t.ms === 250).fn;
   fast(cx);
   assert.equal(reloads, 1, "no signal, no reload");
-  h.store["filer-pro.config"] = { at: 42 };
+  h.store["explorer.config"] = { at: 42 };
   fast(cx); fast(cx);
   assert.equal(reloads, 2, "one reload per signal");
 });
 
 test("settings: reloadConfig reads the file again and refreshes the tree", async () => {
-  const h = host({ files: { "/app/filer-pro.json": '{"list_total": 300}' } });
+  const h = host({ files: { "/app/explorer.json": '{"list_total": 300}' } });
   const self = panel({});
   let refreshed = 0;
   self.refresh = () => { refreshed++; };
@@ -162,17 +162,17 @@ test("settings: reloadConfig reads the file again and refreshes the tree", async
   await settle();
   assert.equal(self.conf.list_total, 300);
   assert.equal(refreshed, 1);
-  h.files["/app/filer-pro.json"] = "{nope";
+  h.files["/app/explorer.json"] = "{nope";
 });
 
 test("settings: finished transfers are cleared after keep_done_seconds", async () => {
   const now = Date.now();
-  const h = host({ store: { "filer-pro.jobs": { a: { id: "a", state: "done", finishedAt: now - 6000 } } } });
+  const h = host({ store: { "explorer.jobs": { a: { id: "a", state: "done", finishedAt: now - 6000 } } } });
   const run = async (cfg) => {
     const kept = [];
     const self = panel(cfg);
     self.jobs = { recover: async () => {}, tick: async () => {}, clearFinished: (k) => kept.push(k) };
-    h.store["filer-pro.lease"] = undefined;
+    h.store["explorer.lease"] = undefined;
     const { cx, timers } = fakeCx();
     self.drive(cx);
     await settle();
@@ -184,58 +184,58 @@ test("settings: finished transfers are cleared after keep_done_seconds", async (
 });
 
 test("settings: openSettings stores a snapshot and opens the modal dialog; a broken file is flagged", async () => {
-  const h = host({ files: { "/app/filer-pro.json": '{"x":1,"terminal_editors":[{"name":"n","command":"nvim"}]}' } });
+  const h = host({ files: { "/app/explorer.json": '{"x":1,"terminal_editors":[{"name":"n","command":"nvim"}]}' } });
   await panel({}).openSettings();
-  const snap = h.store["filer-pro.settings"];
+  const snap = h.store["explorer.settings"];
   assert.deepEqual(snap.raw, { x: 1, terminal_editors: [{ name: "n", command: "nvim" }] });
   assert.equal(snap.broken, false);
   assert.equal(snap.config.list_total, 5000);
   assert.equal(snap.version, null, "no mod.json in this fake: no version");
-  assert.equal(snap.configPath, "/app/filer-pro.json", "outside the home folder the path stays absolute");
+  assert.equal(snap.configPath, "/app/explorer.json", "outside the home folder the path stays absolute");
   assert.equal(snap.home, "/home/u");
-  assert.deepEqual(h.log.overlays[0], { mod: "filer-pro", props: { view: "settings" }, kind: "dialog", modal: true, width: 620, height: 0.86 });
+  assert.deepEqual(h.log.overlays[0], { mod: "explorer", props: { view: "settings" }, kind: "dialog", modal: true, width: 620, height: 0.86 });
   for (const text of ["{nope", "[1]"]) {
-    const b = host({ files: { "/app/filer-pro.json": text } });
+    const b = host({ files: { "/app/explorer.json": text } });
     await panel({}).openSettings();
-    assert.equal(b.store["filer-pro.settings"].broken, true, text);
+    assert.equal(b.store["explorer.settings"].broken, true, text);
   }
   const none = host();
   await panel({}).openSettings();
-  assert.deepEqual([none.store["filer-pro.settings"].raw, none.store["filer-pro.settings"].broken], [null, false]);
+  assert.deepEqual([none.store["explorer.settings"].raw, none.store["explorer.settings"].broken], [null, false]);
 });
 
 test("#112 the folder menu has no Settings… (the gear has it)", () => {
   host({ props: { overlay: "menu1", view: "menu", scope: "root", root: "/data", folder: "/data" } });
   const { cx } = fakeCx();
-  assert.equal(byId(Object.create(FilerPro.prototype).overlayView(cx), "filer-pro-menu-settings"), undefined);
+  assert.equal(byId(Object.create(Explorer.prototype).overlayView(cx), "explorer-menu-settings"), undefined);
 });
 
 test("#112 Show Hidden Files flips hide_dotfiles in the config file, keeps the other keys and signals every panel", async () => {
   for (const [hidden, next, checked] of [[false, true, true], [true, false, false]]) {
-    const path = "/app/filer-pro.json", before = JSON.stringify({ hide_dotfiles: hidden, mermaid: false, custom: 1 });
+    const path = "/app/explorer.json", before = JSON.stringify({ hide_dotfiles: hidden, mermaid: false, custom: 1 });
     const h = host({ files: { [path]: before }, props: { overlay: "menu1", view: "menu", scope: "root", root: "/data", folder: "/data", hidden } });
     const { cx } = fakeCx();
-    const el = byId(Object.create(FilerPro.prototype).overlayView(cx), "filer-pro-menu-toggle-hidden");
+    const el = byId(Object.create(Explorer.prototype).overlayView(cx), "explorer-menu-toggle-hidden");
     assert.ok(texts(el).includes("Show Hidden Files"));
     assert.equal([...walk(el)].some((e) => e.kind === "svg"), checked, "checked while hidden files show");
     click(el, cx);
     await settle();
     assert.deepEqual(JSON.parse(h.log.writes.at(-1).text), { hide_dotfiles: next, mermaid: false, custom: 1 });
     assert.equal(h.log.writes.at(-1).expected, before);
-    assert.ok(h.log.shared.some(([k]) => k === "filer-pro.config"), "every panel reads the config again");
+    assert.ok(h.log.shared.some(([k]) => k === "explorer.config"), "every panel reads the config again");
     assert.deepEqual(h.log.closed, ["menu1"]);
   }
 });
 
 test("#112 Show Hidden Files: a broken config is not overwritten, the error shows", async () => {
-  const path = "/app/filer-pro.json";
+  const path = "/app/explorer.json";
   const h = host({ files: { [path]: "{ oops" }, props: { overlay: "menu1", view: "menu", scope: "root", root: "/data", folder: "/data" } });
   const { cx } = fakeCx();
-  click(byId(Object.create(FilerPro.prototype).overlayView(cx), "filer-pro-menu-toggle-hidden"), cx);
+  click(byId(Object.create(Explorer.prototype).overlayView(cx), "explorer-menu-toggle-hidden"), cx);
   await settle();
   assert.equal(h.log.writes.length, 0);
   assert.equal(h.log.notes.at(-1).level, "error");
-  assert.equal(h.log.shared.some(([k]) => k === "filer-pro.config"), false);
+  assert.equal(h.log.shared.some(([k]) => k === "explorer.config"), false);
 });
 
 test("settings: the panel header has a gear with the tooltip Settings while no file is open", async () => {
@@ -256,7 +256,7 @@ test("settings: the panel header has a gear with the tooltip Settings while no f
 });
 
 test("settings: the gear turns gold with a dot and a slow shine while a newer release is out, plain otherwise", async () => {
-  const store = { "filer-pro.update": { at: 1, local: "1.0.0", latest: "v1.1.0" } };
+  const store = { "explorer.update": { at: 1, local: "1.0.0", latest: "v1.1.0" } };
   const h = host({ store });
   const self = panel({ update_check: true });
   Object.assign(self, { reload: { signal: () => false, take: () => false }, saved: new Map(), jobs: {}, perf: null, root: "/data", on: null, file: null, marks: {}, version: "1.0.0" });
@@ -282,7 +282,7 @@ test("settings: the gear turns gold with a dot and a slow shine while a newer re
   await settle();
   assert.equal(h.log.overlays.at(-1)?.props.view, "settings", "a click opens Settings");
   self.file = null;
-  for (const plain of [() => { self.cfg.update_check = false; }, () => { self.cfg.update_check = true; self.version = "1.1.0"; }, () => { delete store["filer-pro.update"]; }]) {
+  for (const plain of [() => { self.cfg.update_check = false; }, () => { self.cfg.update_check = true; self.version = "1.1.0"; }, () => { delete store["explorer.update"]; }]) {
     plain();
     const t2 = self.render(cx), g = byId(t2, "files-settings");
     assert.ok(g.calls.some(([k, a]) => k === "tooltip" && a === "Settings"));
@@ -296,30 +296,30 @@ test("settings: the gear turns gold with a dot and a slow shine while a newer re
 });
 
 test("settings dialog in main.js: Copy puts the update prompt on the clipboard and confirms it", async () => {
-  const { h, cx, self } = await dialog({}, { "filer-pro.update": { at: 1, local: "1.0.0", latest: "v1.1.0" } });
+  const { h, cx, self } = await dialog({}, { "explorer.update": { at: 1, local: "1.0.0", latest: "v1.1.0" } });
   const clip = [];
   const c = { ...cx, write_to_clipboard: (x) => clip.push(x) };
-  click(byId(self.overlayView(cx), "filer-pro-settings-copy-prompt"), c);
+  click(byId(self.overlayView(cx), "explorer-settings-copy-prompt"), c);
   await settle();
-  assert.deepEqual(clip, ["Update this mod: https://github.com/younesehb/herdr-filerpro/tree/main"]);
+  assert.deepEqual(clip, ["Update this mod: https://github.com/younesehb/herdr-explorer/tree/main"]);
   assert.equal(h.log.notes.at(-1).title, "Copied");
 });
 
 test("settings dialog in main.js: Save writes the changed key with expected, signals the panels and closes", async () => {
   const before = '{"mine":true}';
-  const h = host({ props: { overlay: "dlg1", view: "settings" }, files: { "/app/filer-pro.json": before } });
+  const h = host({ props: { overlay: "dlg1", view: "settings" }, files: { "/app/explorer.json": before } });
   const { cx } = fakeCx();
   const opener = panel({});
   await opener.openSettings();
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   self.init({}, cx);
   self.settings.fields.list_total.input.type("6000", cx);
-  click(byId(self.overlayView(cx), "filer-pro-settings-save"), cx);
+  click(byId(self.overlayView(cx), "explorer-settings-save"), cx);
   await settle();
   assert.equal(h.log.writes.length, 1);
   assert.equal(h.log.writes[0].expected, before);
-  assert.deepEqual(JSON.parse(h.files["/app/filer-pro.json"]), { mine: true, list_total: 6000 });
-  assert.ok(h.store["filer-pro.config"]?.at > 0);
+  assert.deepEqual(JSON.parse(h.files["/app/explorer.json"]), { mine: true, list_total: 6000 });
+  assert.ok(h.store["explorer.config"]?.at > 0);
   assert.deepEqual(h.log.closed, ["dlg1"]);
 });
 
@@ -327,20 +327,20 @@ test("settings dialog in main.js: an invalid field writes nothing and keeps the 
   const h = host({ props: { overlay: "dlg1", view: "settings" } });
   const { cx } = fakeCx();
   await panel({}).openSettings();
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   self.init({}, cx);
   self.settings.fields.list_total.input.type("lots", cx);
-  click(byId(self.overlayView(cx), "filer-pro-settings-save"), cx);
+  click(byId(self.overlayView(cx), "explorer-settings-save"), cx);
   await settle();
   assert.deepEqual(h.log.writes, []);
   assert.deepEqual(h.log.closed, []);
-  assert.equal(h.store["filer-pro.config"], undefined);
+  assert.equal(h.store["explorer.config"], undefined);
   assert.ok(texts(self.overlayView(cx)).includes("Enter a whole number."));
   assert.equal(self.settings.advanced, true, "a wrong field in Advanced opens it");
 });
 
 test("settings: preview limits travel per call (source guard and loadLimits)", async () => {
-  const main = await fs.readFile(new URL("../mods/filer-pro/main.js", import.meta.url), "utf8");
+  const main = await fs.readFile(new URL("../mods/explorer/main.js", import.meta.url), "utf8");
   const body = (name) => { const i = main.indexOf(`  ${name}(`); return main.slice(i, main.indexOf("\n  }\n", i)); };
   assert.ok(body("show").includes("cfg.source_max_chars") && !main.includes("400000"), "source truncation from the settings");
   assert.ok(body("show").includes("this.fileCfg = cfg") && body("async preparePreview").includes("cfg = this.fileCfg ?? DEFAULTS") && body("async preparePreview").includes("maxChars: cfg.preview_max_chars, maxDiagrams: cfg.max_diagrams"), "the preview with the settings the file was read with");
@@ -356,28 +356,28 @@ test("settings: preview limits travel per call (source guard and loadLimits)", a
 // once (with refresh_seconds 0 there is no timer to wait for, issue #31).
 const listings = (h) => h.log.execs.filter((e) => e.cmd === "sh" && e.args[1] === LIST_SCRIPT && e.args[3] === "/data").length;
 async function booted(cfg) {
-  const h = host({ files: { ...(cfg ? { "/app/filer-pro.json": cfg } : {}), "/app/mods/filer-pro/mod.json": '{"version":"1.0.0"}' } });
+  const h = host({ files: { ...(cfg ? { "/app/explorer.json": cfg } : {}), "/app/mods/explorer/mod.json": '{"version":"1.0.0"}' } });
   const { cx } = fakeCx();
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   self.init({}, cx);
   await settle();
   return listings(h);
 }
 
 test("settings: a file holding null is broken; non-default list settings reload the tree once the config is read", async () => {
-  const b = host({ files: { "/app/filer-pro.json": "null" } });
+  const b = host({ files: { "/app/explorer.json": "null" } });
   await panel({}).openSettings();
-  assert.equal(b.store["filer-pro.settings"].broken, true);
+  assert.equal(b.store["explorer.settings"].broken, true);
   assert.equal(await booted(null), 1, "control: defaults list once");
   assert.equal(await booted('{"list_total": 300}'), 2);
 });
 
 // The settings overlay of main.js on a fake host, opened through openSettings like the real one.
 async function dialog(files = {}, store = {}) {
-  const h = host({ props: { overlay: "dlg1", view: "settings" }, files: { "/app/mods/filer-pro/mod.json": '{"version":"1.0.0"}', ...files }, store });
+  const h = host({ props: { overlay: "dlg1", view: "settings" }, files: { "/app/mods/explorer/mod.json": '{"version":"1.0.0"}', ...files }, store });
   const { cx } = fakeCx();
   await panel({}).openSettings();
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   self.init({}, cx);
   return { h, cx, self };
 }
@@ -396,29 +396,29 @@ test("settings dialog: Check now asks GitHub, shows a newer release, and stores 
   assert.equal(calls.length, 1, "one request while checking");
   answer({ status: 200, json: async () => ({ tag_name: "v1.1.0" }) });
   await settle();
-  assert.equal(h.store["filer-pro.update"].latest, "v1.1.0");
-  assert.equal(h.store["filer-pro.update"].local, "1.0.0");
+  assert.equal(h.store["explorer.update"].latest, "v1.1.0");
+  assert.equal(h.store["explorer.update"].local, "1.0.0");
   const out = texts(self.overlayView(cx));
-  assert.ok(out.includes("Filer Pro 1.1.0 is available"));
+  assert.ok(out.includes("Herdr Explorer 1.1.0 is available"));
   assert.ok(out.includes("Release notes"));
 });
 
 test("settings dialog: Check now offline shows the failure and keeps the last known release", async () => {
   const known = { at: 5, local: "1.0.0", latest: "v1.0.0" };
-  const { h, cx, self } = await dialog({}, { "filer-pro.update": known });
+  const { h, cx, self } = await dialog({}, { "explorer.update": known });
   self.checkNow(cx, async () => { throw new Error("offline"); });
   await settle();
   assert.equal(self.settings.check.phase, "failed");
-  assert.equal(h.store["filer-pro.update"], known);
+  assert.equal(h.store["explorer.update"], known);
   assert.ok(texts(self.overlayView(cx)).includes("Could not reach GitHub. Check your connection and try again."));
   assert.ok(texts(self.overlayView(cx)).includes("Try again"));
 });
 
 test("settings dialog: with the daily check off, Check now answers in the dialog but stores nothing", async () => {
-  const { h, cx, self } = await dialog({ "/app/filer-pro.json": '{"update_check": false}' });
+  const { h, cx, self } = await dialog({ "/app/explorer.json": '{"update_check": false}' });
   self.checkNow(cx, async () => ({ status: 200, json: async () => ({ tag_name: "v1.0.0" }) }));
   await settle();
-  assert.equal(h.store["filer-pro.update"], undefined);
+  assert.equal(h.store["explorer.update"], undefined);
   assert.ok(texts(self.overlayView(cx)).some((x) => x.startsWith("You’re up to date. Last checked today at ")));
 });
 
@@ -462,7 +462,7 @@ test("hide settings: the listing gets both switches as 1/0 words, on an SSH mach
 });
 
 test("hide settings: a saved change applies at once; an open folder that is now hidden leaves the tree, the others reload", async () => {
-  const h = host({ files: { "/app/filer-pro.json": "{}" } });
+  const h = host({ files: { "/app/explorer.json": "{}" } });
   const listed = [];
   globalThis.__impl.exec = async (cmd, args) => {
     if (cmd !== "sh") return { code: 1, stdout: "", stderr: "" };
@@ -479,8 +479,8 @@ test("hide settings: a saved change applies at once; an open folder that is now 
   self.refresh(cx);
   await settle();
   assert.deepEqual(self.visible().map((r) => r.path), [".github", ".github/workflows", ".github/workflows/x", ".github/x", "src", "src/x", ".env"]);
-  h.files["/app/filer-pro.json"] = '{"hide_dotfiles": true}';
-  h.store["filer-pro.config"] = { at: 1 };
+  h.files["/app/explorer.json"] = '{"hide_dotfiles": true}';
+  h.store["explorer.config"] = { at: 1 };
   listed.length = 0;
   self.checkConfig(cx);
   await settle();

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDiagrams, NODE_CANDIDATES, NO_NODE } from "../mods/filer-pro/preview/diagrams.js";
-import { hash, colorsFor, FONT, RENDER_VERSION, MAX_DIAGRAM_CHARS } from "../mods/filer-pro/preview/mermaid.js";
+import { createDiagrams, NODE_CANDIDATES, NO_NODE } from "../mods/explorer/preview/diagrams.js";
+import { hash, colorsFor, FONT, RENDER_VERSION, MAX_DIAGRAM_CHARS } from "../mods/explorer/preview/mermaid.js";
 import { withoutIntl } from "./no-intl.js";
 
 const APP = "/Users/m/.config/herdr-app";
@@ -31,24 +31,24 @@ function fake(behave = () => ({ code: 0, stdout: "", stderr: "" })) {
 
 test("cache hit starts no exec", async () => {
   const f = fake(), source = "flowchart LR\n A-->B", key = keyOf(source);
-  f.files[`${APP}/data/filer-pro/diagrams/${key}.json`] = JSON.stringify({ width: 10, height: 5, key: fullKey(source) });
+  f.files[`${APP}/data/explorer/diagrams/${key}.json`] = JSON.stringify({ width: 10, height: 5, key: fullKey(source) });
   const parts = [{ kind: "markdown", text: "x" }, part(source)];
   await f.make().renderAll(parts, theme, () => true, () => {});
   assert.equal(f.execCalls.length, 0);
-  assert.deepEqual(parts[1].diagram, { path: `data/filer-pro/diagrams/${key}.svg`, width: 10, height: 5 });
+  assert.deepEqual(parts[1].diagram, { path: `data/explorer/diagrams/${key}.svg`, width: 10, height: 5 });
 });
 
 test("cache miss writes the source and runs node with the script, the temp file and the colors", async () => {
   const f = fake(), source = "flowchart LR\n A-->B", key = keyOf(source), parts = [part(source)];
   await f.make().renderAll(parts, theme, () => true, () => {});
-  assert.deepEqual(f.mkdirs, [[`${APP}/data/filer-pro/diagrams`, { recursive: true }]]);
-  assert.deepEqual(f.writes, [`${APP}/data/filer-pro/diagrams/${key}.r1.mmd`]);
-  assert.equal(f.files[`${APP}/data/filer-pro/diagrams/${key}.r1.mmd`], source);
+  assert.deepEqual(f.mkdirs, [[`${APP}/data/explorer/diagrams`, { recursive: true }]]);
+  assert.deepEqual(f.writes, [`${APP}/data/explorer/diagrams/${key}.r1.mmd`]);
+  assert.equal(f.files[`${APP}/data/explorer/diagrams/${key}.r1.mmd`], source);
   const call = f.execCalls[0];
   assert.equal(call.cmd, "node");
-  assert.deepEqual(call.args, [`${APP}/mods/filer-pro/bin/render-mermaid.mjs`, `${APP}/data/filer-pro/diagrams/${key}.r1.mmd`, `${APP}/data/filer-pro/diagrams/${key}`, JSON.stringify(colorsFor(theme))]);
+  assert.deepEqual(call.args, [`${APP}/mods/explorer/bin/render-mermaid.mjs`, `${APP}/data/explorer/diagrams/${key}.r1.mmd`, `${APP}/data/explorer/diagrams/${key}`, JSON.stringify(colorsFor(theme))]);
   assert.equal(call.options.on, null);
-  assert.deepEqual(parts[0].diagram, { path: `data/filer-pro/diagrams/${key}.svg`, width: 300, height: 100 });
+  assert.deepEqual(parts[0].diagram, { path: `data/explorer/diagrams/${key}.svg`, width: 300, height: 100 });
   assert.equal(f.samples[0][0], "mermaid.exec");
 });
 
@@ -140,11 +140,11 @@ test("the same source twice renders once", async () => {
 
 test("a short-hash collision is no cache hit: the json must confirm the full key", async () => {
   const f = fake(), a = "flowchart LR\n A-->B", b = "flowchart LR\n X-->Y", sameHash = () => "collide";
-  f.files[`${APP}/data/filer-pro/diagrams/collide.json`] = JSON.stringify({ width: 10, height: 5, key: fullKey(a) });
+  f.files[`${APP}/data/explorer/diagrams/collide.json`] = JSON.stringify({ width: 10, height: 5, key: fullKey(a) });
   const partsA = [part(a)], partsB = [part(b)], d = f.make({ hash: sameHash });
   await d.renderAll(partsA, theme, () => true, () => {});
   assert.equal(f.execCalls.length, 0, "the entry confirms its own source");
-  assert.deepEqual(partsA[0].diagram, { path: "data/filer-pro/diagrams/collide.svg", width: 10, height: 5 });
+  assert.deepEqual(partsA[0].diagram, { path: "data/explorer/diagrams/collide.svg", width: 10, height: 5 });
   await d.renderAll(partsB, theme, () => true, () => {});
   assert.equal(f.execCalls.length, 1, "another source with the same short hash is rendered again");
 });
@@ -152,7 +152,7 @@ test("a short-hash collision is no cache hit: the json must confirm the full key
 test("a json without a key, or with another key, is no cache hit", async () => {
   for (const meta of [{ width: 10, height: 5 }, { width: 10, height: 5, key: "other" }]) {
     const f = fake(), source = "flowchart LR\n A-->B";
-    f.files[`${APP}/data/filer-pro/diagrams/${keyOf(source)}.json`] = JSON.stringify(meta);
+    f.files[`${APP}/data/explorer/diagrams/${keyOf(source)}.json`] = JSON.stringify(meta);
     await f.make().renderAll([part(source)], theme, () => true, () => {});
     assert.equal(f.execCalls.length, 1);
   }
@@ -160,9 +160,9 @@ test("a json without a key, or with another key, is no cache hit", async () => {
 
 test("after a re-render over a colliding entry the freshly written json is accepted", async () => {
   const f = fake(), a = "flowchart LR\n A-->B", parts = [part(a)];
-  f.files[`${APP}/data/filer-pro/diagrams/${keyOf(a)}.json`] = JSON.stringify({ width: 1, height: 1, key: "stale" });
+  f.files[`${APP}/data/explorer/diagrams/${keyOf(a)}.json`] = JSON.stringify({ width: 1, height: 1, key: "stale" });
   await f.make().renderAll(parts, theme, () => true, () => {});
-  assert.deepEqual(parts[0].diagram, { path: `data/filer-pro/diagrams/${keyOf(a)}.svg`, width: 300, height: 100 });
+  assert.deepEqual(parts[0].diagram, { path: `data/explorer/diagrams/${keyOf(a)}.svg`, width: 300, height: 100 });
 });
 
 test("a new run probes for node again (it may have been installed meanwhile)", async () => {
@@ -186,7 +186,7 @@ test("exit code 1 with a finished json is a success (another run was faster)", a
     return { code: 1, stdout: "", stderr: "ENOENT: rename" };
   }), parts = [part("a")];
   await f.make().renderAll(parts, theme, () => true, () => {});
-  assert.deepEqual(parts[0].diagram, { path: `data/filer-pro/diagrams/${keyOf("a")}.svg`, width: 7, height: 3 });
+  assert.deepEqual(parts[0].diagram, { path: `data/explorer/diagrams/${keyOf("a")}.svg`, width: 7, height: 3 });
 });
 
 test("settings: maxDiagrams and maxChars per run", async () => {

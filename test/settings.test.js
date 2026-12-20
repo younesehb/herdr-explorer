@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { group as groupFromNumbers } from "../mods/filer-pro/lib/numbers.js";
-import { SETTINGS, NUMBERS, numbers, validateField, terminalProblem, guiProblem, saveSettings, changedEdits, group, ADVANCED, SELECT_CLICKS, clickProblem } from "../mods/filer-pro/lib/settings.js";
-import { PREVIEW_MAX_CHARS, MAX_DIAGRAMS, MAX_DIAGRAM_CHARS } from "../mods/filer-pro/preview/prepare.js";
-import { MAX_IMAGE, CACHE_LIMIT } from "../mods/filer-pro/preview/images.js";
-import { MAX_PDF_LOCAL, MAX_PDF_REMOTE } from "../mods/filer-pro/preview/pdf.js";
-import { STALL_MS } from "../mods/filer-pro/lib/progress.js";
-import { KEEP_DONE_MS } from "../mods/filer-pro/lib/jobs.js";
+import { group as groupFromNumbers } from "../mods/explorer/lib/numbers.js";
+import { SETTINGS, NUMBERS, numbers, validateField, terminalProblem, guiProblem, saveSettings, changedEdits, group, ADVANCED, SELECT_CLICKS, clickProblem } from "../mods/explorer/lib/settings.js";
+import { PREVIEW_MAX_CHARS, MAX_DIAGRAMS, MAX_DIAGRAM_CHARS } from "../mods/explorer/preview/prepare.js";
+import { MAX_IMAGE, CACHE_LIMIT } from "../mods/explorer/preview/images.js";
+import { MAX_PDF_LOCAL, MAX_PDF_REMOTE } from "../mods/explorer/preview/pdf.js";
+import { STALL_MS } from "../mods/explorer/lib/progress.js";
+import { KEEP_DONE_MS } from "../mods/explorer/lib/jobs.js";
 
 const MB = 1024 * 1024;
 
@@ -54,7 +54,7 @@ test("settings: every dialog key is listed once with a section, a label and a he
 test("settings: labels and help lines of the spec", () => {
   const by = Object.fromEntries(SETTINGS.map((s) => [s.key, s]));
   assert.equal(by.update_check.label, "Check for updates automatically");
-  assert.equal(by.update_check.help, "Once a day, Filer Pro asks GitHub whether a new version exists. Nothing about you or your files is sent, but GitHub sees your IP address.");
+  assert.equal(by.update_check.help, "Once a day, Herdr Explorer asks GitHub whether a new version exists. Nothing about you or your files is sent, but GitHub sees your IP address.");
   assert.equal(by.svg_check.label, "Check SVG images before showing them");
   assert.equal(by.pdf_remote_max_mb.help, "Bigger PDFs show a Load button first. They have to be copied over the network.");
   assert.equal(by.ssh_alive_count.unit, "missed checks");
@@ -187,7 +187,7 @@ function file(text, { racers = [] } = {}) {
   };
   return f;
 }
-const io = (f) => ({ readTextFile: f.readTextFile, writeTextFile: f.writeTextFile, path: "/app/filer-pro.json" });
+const io = (f) => ({ readTextFile: f.readTextFile, writeTextFile: f.writeTextFile, path: "/app/explorer.json" });
 
 test("saveSettings: creates a missing file with expected null", async () => {
   const f = file(null);
@@ -223,7 +223,7 @@ test("saveSettings: a broken or non-object file is never overwritten", async () 
   for (const text of ["{nope", "[1,2]", "null", '"x"']) {
     const f = file(text);
     const out = await saveSettings({ list_total: 6000 }, io(f));
-    assert.deepEqual(out, { ok: false, broken: true, error: "filer-pro.json is not a valid JSON object; fix or remove it first" }, text);
+    assert.deepEqual(out, { ok: false, broken: true, error: "explorer.json is not a valid JSON object; fix or remove it first" }, text);
     assert.deepEqual(f.writes, []);
   }
 });

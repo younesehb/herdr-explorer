@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { createFileOps, GUARD_SCRIPT, REMOVE_SCRIPT } from "../mods/filer-pro/lib/fileops.js";
-import { MOVE_CHECK_SCRIPT, MOVE_SCRIPT, parseMoveCheck, moveVerdict, createMoveOps, moveToasts } from "../mods/filer-pro/lib/move.js";
+import { createFileOps, GUARD_SCRIPT, REMOVE_SCRIPT } from "../mods/explorer/lib/fileops.js";
+import { MOVE_CHECK_SCRIPT, MOVE_SCRIPT, parseMoveCheck, moveVerdict, createMoveOps, moveToasts } from "../mods/explorer/lib/move.js";
 import { mkTmp, mkTmpSync } from "./tmp-helper.js";
 
 const scratch = [];

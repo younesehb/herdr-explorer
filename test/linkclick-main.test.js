@@ -32,11 +32,11 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
-const { handleLink } = await import("../mods/filer-pro/link.js");
+const Explorer = (await import("../mods/explorer/main.js")).default;
+const { handleLink } = await import("../mods/explorer/link.js");
 
 const DISK = { "/": ["home/", "tmp/"], "/home/u": ["one/"], "/home/u/one": ["shots/", "a.md"], "/home/u/one/shots": ["x.png"], "/tmp": ["y.png"] };
-const STACK = { id: "root", children: [{ id: "panel", hidden: true, children: [{ id: "panel-body", type: "stack", active: "files", children: [{ id: "files" }, { id: "filer-pro" }] }] }] };
+const STACK = { id: "root", children: [{ id: "panel", hidden: true, children: [{ id: "panel-body", type: "stack", active: "files", children: [{ id: "files" }, { id: "explorer" }] }] }] };
 const host = {};
 globalThis.__impl = {
   props: () => ({}), shared: (k) => host.shared[k], setShared: (k, v) => { host.shared[k] = v; }, settings: () => ({ dark: false, font_family: "mono" }),
@@ -65,7 +65,7 @@ function reset(machine = "studio") {
 }
 async function panel(machine) {
   reset(machine);
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { context: null, saved: new Map(), nav: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null, entries: new Map(), folders: new Set(), pending: new Set(), marks: {} });
   self.refresh(cx);
   await settle();
@@ -76,8 +76,8 @@ const click = (raw, machine = "studio", path = null) => handleLink({ link: { kin
 test("a click on a remote file below the shown folder shows it and reveals the panel", async () => {
   const self = await panel("studio");
   assert.equal(await click("shots/x.png:3"), "handled");
-  assert.deepEqual(host.runs, [["layout.select", { stack: "panel-body", child: "filer-pro" }], ["layout.show", { id: "panel" }]]);
-  assert.deepEqual({ ...host.shared["filer-pro.link"], id: 0, at: 0 }, { id: 0, at: 0, machine: "studio", path: "/home/u/one/shots/x.png" });
+  assert.deepEqual(host.runs, [["layout.select", { stack: "panel-body", child: "explorer" }], ["layout.show", { id: "panel" }]]);
+  assert.deepEqual({ ...host.shared["explorer.link"], id: 0, at: 0 }, { id: 0, at: 0, machine: "studio", path: "/home/u/one/shots/x.png" });
   self.pollLink(cx); await settle();
   assert.equal(self.root, "/home/u/one");
   assert.equal(self.file, "shots/x.png");
@@ -101,7 +101,7 @@ test("a copy that shows another machine, or a stale click, leaves it", async () 
   self.pollLink(cx); await settle();
   assert.equal(self.file ?? null, null);
   assert.equal(self.linkSeen, undefined, "another copy can still take it");
-  host.shared["filer-pro.link"] = { id: "old", at: Date.now() - 60000, machine: null, path: "/home/u/one/a.md" };
+  host.shared["explorer.link"] = { id: "old", at: Date.now() - 60000, machine: null, path: "/home/u/one/a.md" };
   self.pollLink(cx); await settle();
   assert.equal(self.file ?? null, null);
 });
@@ -113,7 +113,7 @@ test("a local click uses Herdr's path; no panel or no file: pass", async () => {
   assert.equal(self.file, "a.md");
   assert.equal(await click("./gone.png", null, null), "pass", "a missing local file goes to the next handler");
   host.layout = { id: "root", children: [] };
-  assert.equal(await click("/tmp/y.png"), "pass", "no filer-pro block");
+  assert.equal(await click("/tmp/y.png"), "pass", "no explorer block");
 });
 
 test("unsaved changes keep the open file", async () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { platform } from "../mods/filer-pro/lib/platform.js";
+import { platform } from "../mods/explorer/lib/platform.js";
 
 test("revealArgs", () => {
   assert.deepEqual(platform.revealArgs("/a/b"), ["open", ["-R", "/a/b"]]);
@@ -32,6 +32,6 @@ test("clipboardArgs pipes the text into pbcopy as an argument, never inside the 
 });
 
 test("quarantineArgs sets the quarantine flag with the time in hex seconds, the path only as an argument", () => {
-  assert.deepEqual(platform.quarantineArgs("/a/b c.pdf", 0x69c0f0a0 * 1000 + 999), ["xattr", ["-w", "com.apple.quarantine", "0081;69c0f0a0;Filer Pro;", "/a/b c.pdf"]]);
-  assert.equal(platform.quarantineArgs("/x", 1500)[1][2], "0081;1;Filer Pro;");
+  assert.deepEqual(platform.quarantineArgs("/a/b c.pdf", 0x69c0f0a0 * 1000 + 999), ["xattr", ["-w", "com.apple.quarantine", "0081;69c0f0a0;Herdr Explorer;", "/a/b c.pdf"]]);
+  assert.equal(platform.quarantineArgs("/x", 1500)[1][2], "0081;1;Herdr Explorer;");
 });

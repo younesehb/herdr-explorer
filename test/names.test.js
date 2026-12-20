@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkTmp } from "./tmp-helper.js";
-import { keepBothName, tempName, joinPath, parentOf, baseName, relativePath, shellPath, psQuoted, stemEnd } from "../mods/filer-pro/lib/names.js";
+import { keepBothName, tempName, joinPath, parentOf, baseName, relativePath, shellPath, psQuoted, stemEnd } from "../mods/explorer/lib/names.js";
 
 test("keepBothName", () => {
   assert.equal(keepBothName("a.tar.gz", new Set()), "a.tar.gz");

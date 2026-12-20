@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { SYSTEM_FILES, isSystemFile, isHidden, hiddenPath, hideArgs, effectiveHide, SYSTEM_CASE, psHideFilter } from "../mods/filer-pro/lib/hidden.js";
-import { LIST_SCRIPT, psListCommand } from "../mods/filer-pro/lib/tree.js";
+import { SYSTEM_FILES, isSystemFile, isHidden, hiddenPath, hideArgs, effectiveHide, SYSTEM_CASE, psHideFilter } from "../mods/explorer/lib/hidden.js";
+import { LIST_SCRIPT, psListCommand } from "../mods/explorer/lib/tree.js";
 import { mkTmpSync } from "./tmp-helper.js";
 
 const BOTH = { hide_system_files: true, hide_dotfiles: true };
@@ -91,7 +91,7 @@ const list = (dir, limit, flags) => {
 };
 
 test("LIST_SCRIPT: every clutter name is hidden only with the system switch, look-alikes stay (one folder per name: APFS ignores case)", () => {
-  const root = mkTmpSync("filer-pro-hidden-");
+  const root = mkTmpSync("explorer-hidden-");
   [...CLUTTER, ...KEPT].forEach((name, i) => {
     const d = path.join(root, String(i));
     fs.mkdirSync(d);
@@ -103,7 +103,7 @@ test("LIST_SCRIPT: every clutter name is hidden only with the system switch, loo
 });
 
 test("LIST_SCRIPT: the dot switch hides dot files and dot folders, .git stays out in every case", () => {
-  const d = mkTmpSync("filer-pro-hidden-");
+  const d = mkTmpSync("explorer-hidden-");
   for (const n of [".env", ".gitignore", "a.txt", "..b", "Thumbs.db"]) fs.writeFileSync(path.join(d, n), "");
   for (const n of [".github", ".git", "src"]) fs.mkdirSync(path.join(d, n));
   assert.deepEqual(list(d, 500, DOTS), ["a.txt", "src"], "Thumbs.db too: hidden files include the system files");
@@ -112,7 +112,7 @@ test("LIST_SCRIPT: the dot switch hides dot files and dot folders, .git stays ou
 });
 
 test("LIST_SCRIPT: the dot word alone also hides system files without a dot (Thumbs.db, desktop.ini)", () => {
-  const d = mkTmpSync("filer-pro-hidden-");
+  const d = mkTmpSync("explorer-hidden-");
   for (const n of ["Thumbs.db", "desktop.ini", "Icon\r", "a.txt"]) fs.writeFileSync(path.join(d, n), "");
   const r = spawnSync("sh", ["-c", LIST_SCRIPT, "files", d, "500", "0", "1"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
@@ -120,7 +120,7 @@ test("LIST_SCRIPT: the dot word alone also hides system files without a dot (Thu
 });
 
 test("LIST_SCRIPT: hidden entries do not use up the per-folder limit", () => {
-  const d = mkTmpSync("filer-pro-hidden-");
+  const d = mkTmpSync("explorer-hidden-");
   for (let i = 0; i < 15; i++) fs.writeFileSync(path.join(d, `._f${i}`), "");
   for (let i = 0; i < 5; i++) fs.writeFileSync(path.join(d, `f${i}`), "");
   assert.equal(list(d, 10, SYSTEM).length, 5, "all five real files, the folder is not cut");
@@ -143,7 +143,7 @@ test("psHideFilter: nothing when both switches are off, else a Where-Object buil
 
 const pwsh = spawnSync("pwsh", ["-NoProfile", "-Command", "1"], { encoding: "utf8" }).status === 0;
 test("psListCommand: pwsh hides the same names as the shell script", { skip: !pwsh && "pwsh not installed" }, () => {
-  const root = mkTmpSync("filer-pro-hidden-ps-");
+  const root = mkTmpSync("explorer-hidden-ps-");
   // One pwsh for many listings (it starts slowly): each listing's JSON, then a line "--".
   const run = (dirs, flags, limit = 500) => {
     const r = spawnSync("pwsh", ["-NoProfile", "-Command", dirs.map((d) => `${psListCommand(d, limit, flags)}; Write-Output '--'`).join("\n")], { encoding: "utf8" });

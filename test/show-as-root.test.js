@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
-import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { rowMenuItems, menuHeight } from "../mods/filer-pro/lib/menuitems.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
+import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { rowMenuItems, menuHeight } from "../mods/explorer/lib/menuitems.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -36,7 +36,7 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -70,7 +70,7 @@ function fakeCx() {
 }
 // A panel copy that has loaded ROOT through main.js's own listing.
 async function loaded(cx) {
-  const self = Object.assign(Object.create(FilerPro.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
+  const self = Object.assign(Object.create(Explorer.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx);
   await settle();
   return self;
@@ -94,9 +94,9 @@ const clickRow = (self, cx, name, n, modifiers = {}) => handler(byId(self.render
 
 test("#90 menu: folders get Show as Root after Show in Finder and before Calculate Size; files and packages do not", () => {
   host({ props: menuFor() });
-  const menu = Object.create(FilerPro.prototype);
+  const menu = Object.create(Explorer.prototype);
   const cx = fakeCx();
-  const item = byId(menu.overlayView(cx), "filer-pro-menu-show-as-root");
+  const item = byId(menu.overlayView(cx), "explorer-menu-show-as-root");
   assert.equal(item.kids.at(-1).kids.at(-1), "Show as Root");
   const on = { paste: { enabled: false } };
   const actions = (s) => rowMenuItems({ ...on, ...s }).map((i) => i.action);
@@ -115,9 +115,9 @@ test("#90 menu: folders get Show as Root after Show in Finder and before Calcula
 test("#90 menu: Show as Root sets the shared goto request with machine and absolute path and closes the menu", () => {
   for (const machine of [null, "box"]) {
     const { log, store } = host({ props: menuFor(machine ? { machine } : {}) });
-    const menu = Object.create(FilerPro.prototype);
-    handler(byId(menu.overlayView(fakeCx()), "filer-pro-menu-show-as-root"), "on_click")({}, fakeCx());
-    const req = store["filer-pro.goto"];
+    const menu = Object.create(Explorer.prototype);
+    handler(byId(menu.overlayView(fakeCx()), "explorer-menu-show-as-root"), "on_click")({}, fakeCx());
+    const req = store["explorer.goto"];
     assert.deepEqual({ ...req, id: undefined }, { id: undefined, machine, path: `${ROOT}/src` });
     assert.ok(req.id);
     assert.deepEqual(log.closed, ["menu1"]);
@@ -131,15 +131,15 @@ test("#90 pollGoto: navigates once for the matching machine and a path below the
   self.gotoSeen = null;
   const calls = [];
   self.navigate = (path) => calls.push(path);
-  store["filer-pro.goto"] = { id: "g1", machine: null, path: `${ROOT}/src` };
+  store["explorer.goto"] = { id: "g1", machine: null, path: `${ROOT}/src` };
   self.render(cx); self.render(cx);
   await settle();
   assert.deepEqual(calls, [`${ROOT}/src`], "applied once");
-  store["filer-pro.goto"] = { id: "g2", machine: "other", path: `${ROOT}/src` };
+  store["explorer.goto"] = { id: "g2", machine: "other", path: `${ROOT}/src` };
   self.render(cx);
-  store["filer-pro.goto"] = { id: "g3", machine: null, path: "/elsewhere/src" };
+  store["explorer.goto"] = { id: "g3", machine: null, path: "/elsewhere/src" };
   self.render(cx);
-  store["filer-pro.goto"] = { id: "g4", machine: null, path: ROOT };
+  store["explorer.goto"] = { id: "g4", machine: null, path: ROOT };
   self.render(cx);
   await settle();
   assert.deepEqual(calls, [`${ROOT}/src`], "other machine, outside the root and the root itself are ignored");
@@ -208,7 +208,7 @@ test("Go to Path: without a terminal the upper tree's button is dimmed", async (
 
 test("Go to Path: submit resolves on the tree's machine, a hit sets the goto request and closes, a miss stays open", async () => {
   const { log, store } = host({ props: { overlay: "dlg1", view: "goto", machine: "box", root: ROOT, tree: "follow" } });
-  const dlg = Object.create(FilerPro.prototype);
+  const dlg = Object.create(Explorer.prototype);
   dlg.dialog = { busy: false, error: null };
   globalThis.__impl.exec = async (cmd, args, opts) => { log.execs.push({ cmd, args, opts }); return args[3] === "nope" ? { code: 1, stdout: "", stderr: "" } : { code: 0, stdout: "f\n/srv/app\nmain.js", stderr: "" }; };
   await dlg.submitGoto("  nope ", fakeCx());
@@ -217,7 +217,7 @@ test("Go to Path: submit resolves on the tree's machine, a hit sets the goto req
   await dlg.submitGoto("~/app/main.js", fakeCx());
   assert.deepEqual(log.execs.at(-1).args.slice(2), ["goto", "~/app/main.js", ROOT]);
   assert.equal(log.execs.at(-1).opts.on, "box");
-  assert.deepEqual({ ...store["filer-pro.goto"], id: undefined }, { id: undefined, machine: "box", path: "/srv/app", file: "main.js", tree: "follow", jump: true });
+  assert.deepEqual({ ...store["explorer.goto"], id: undefined }, { id: undefined, machine: "box", path: "/srv/app", file: "main.js", tree: "follow", jump: true });
   assert.deepEqual(log.closed, ["dlg1"]);
 });
 
@@ -229,11 +229,11 @@ test("Go to Path: pollGoto with jump goes to any folder of the machine and shows
   const calls = [];
   self.navigate = (path, _cx, tree) => { calls.push(path); tree.root = path; };
   self.show = (file, _cx, opts) => calls.push(["show", file, opts.tree.id]);
-  store["filer-pro.goto"] = { id: "j1", machine: null, path: "/elsewhere/src", file: null, tree: "follow", jump: true };
+  store["explorer.goto"] = { id: "j1", machine: null, path: "/elsewhere/src", file: null, tree: "follow", jump: true };
   self.render(cx); await settle();
-  store["filer-pro.goto"] = { id: "j2", machine: null, path: "/etc", file: "hosts", tree: "follow", jump: true };
+  store["explorer.goto"] = { id: "j2", machine: null, path: "/etc", file: "hosts", tree: "follow", jump: true };
   self.render(cx); await settle();
-  store["filer-pro.goto"] = { id: "j3", machine: "other", path: "/etc", file: null, tree: "follow", jump: true };
+  store["explorer.goto"] = { id: "j3", machine: "other", path: "/etc", file: null, tree: "follow", jump: true };
   self.render(cx); await settle();
   assert.deepEqual(calls, ["/elsewhere/src", "/etc", ["show", "hosts", "follow"]]);
 });

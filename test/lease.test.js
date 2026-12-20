@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leaseNext, staleLegacyKeys } from "../mods/filer-pro/lib/lease.js";
+import { leaseNext, staleLegacyKeys } from "../mods/explorer/lib/lease.js";
 
 test("no lease: take over and write", () => {
   assert.deepEqual(leaseNext(null, "me", 100), { owner: "me", at: 100, mine: true, write: true });
@@ -14,7 +14,7 @@ test("foreign lease: kept at 14999 ms, taken over at 15001 ms", () => {
   assert.deepEqual(leaseNext({ owner: "o", at: 1000 }, "me", 16001), { owner: "me", at: 16001, mine: true, write: true });
 });
 test("legacy keys: only those holding a value are returned", () => {
-  const store = { "fileshare.jobs": {}, "fileshare.lease": null, "filer-pro.jobs": {}, "file-pro.show": 1, "file-pro.lease": null };
+  const store = { "fileshare.jobs": {}, "fileshare.lease": null, "explorer.jobs": {}, "file-pro.show": 1, "file-pro.lease": null };
   assert.deepEqual(staleLegacyKeys((k) => store[k]), ["fileshare.jobs", "file-pro.show"]);
   assert.deepEqual(staleLegacyKeys(() => undefined), []);
 });

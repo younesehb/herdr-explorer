@@ -9,13 +9,13 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "./tmp-helper.js";
-import { PROBE_SCRIPT, READ_SCRIPT, VERIFY_SCRIPT } from "../mods/filer-pro/lib/textedit.js";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers, validateField } from "../mods/filer-pro/lib/settings.js";
+import { PROBE_SCRIPT, READ_SCRIPT, VERIFY_SCRIPT } from "../mods/explorer/lib/textedit.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers, validateField } from "../mods/explorer/lib/settings.js";
 
 const FAKE_SSH = path.resolve(import.meta.dirname, "fake", "ssh");
 const FAKE_SCP = path.resolve(import.meta.dirname, "fake", "scp");
-const TRANSFER = path.resolve(import.meta.dirname, "..", "mods", "filer-pro", "bin", "transfer.sh");
+const TRANSFER = path.resolve(import.meta.dirname, "..", "mods", "explorer", "bin", "transfer.sh");
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -50,7 +50,7 @@ export class InputState { static new(o) { return globalThis.__impl.inputNew(o); 
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async (n = 60) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
@@ -60,7 +60,7 @@ const realNow = Date.now;
 let clock = realNow();
 Date.now = () => clock;
 
-// One scratch world. machine: the space's machine ("box": every exec and read carries on "box"). config: filer-pro.json.
+// One scratch world. machine: the space's machine ("box": every exec and read carries on "box"). config: explorer.json.
 // hold: execs wait until the test answers them (w.release), to simulate a slow machine.
 // git: the git calls run the real git (otherwise: not a repository).
 // link: the space folder is a symbolic link to the real folder (herdr reports watch paths under the real one).
@@ -70,8 +70,8 @@ function world({ machine = null, config = null, link = false, git = false } = {}
   const REAL = link ? path.join(base, "real-files") : ROOT;
   fs.mkdirSync(REAL);
   if (link) fs.symlinkSync(REAL, ROOT);
-  fs.mkdirSync(path.join(base, "app", "filer-pro", "requests"), { recursive: true });
-  const env = { ...process.env, HOME: path.join(base, "home"), XDG_CACHE_HOME: path.join(base, "cache"), FILER_PRO_SCP: FAKE_SCP, FILER_PRO_SSH: FAKE_SSH };
+  fs.mkdirSync(path.join(base, "app", "explorer", "requests"), { recursive: true });
+  const env = { ...process.env, HOME: path.join(base, "home"), XDG_CACHE_HOME: path.join(base, "cache"), HERDR_EXPLORER_SCP: FAKE_SCP, HERDR_EXPLORER_SSH: FAKE_SSH };
   const store = {};
   const log = { execs: [], reads: [], readdirs: [], states: [], notes: [], watches: [] };
   const state = { hold: false, held: [], inFlight: 0, maxInFlight: 0 };
@@ -89,7 +89,7 @@ function world({ machine = null, config = null, link = false, git = false } = {}
     if (!["sh", "rm", "env", "git"].includes(cmd)) return { code: 1, stdout: "", stderr: "" };
     if (cmd === "git" && git) { const r = spawnSync(cmd, args, { encoding: "utf8", cwd, env }); return { code: r.status, stdout: r.stdout, stderr: r.stderr }; }
     if (cmd === "git") return { code: 128, stdout: "", stderr: "not a git repository" };
-    const real = args.map((a) => (a === "/app/mods/filer-pro/bin/transfer.sh" ? TRANSFER : a.startsWith("/app/") ? path.join(base, a) : a));
+    const real = args.map((a) => (a === "/app/mods/explorer/bin/transfer.sh" ? TRANSFER : a.startsWith("/app/") ? path.join(base, a) : a));
     const r = spawnSync(cmd, real, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, env });
     return { code: r.status, stdout: r.stdout, stderr: r.stderr };
   };
@@ -100,7 +100,7 @@ function world({ machine = null, config = null, link = false, git = false } = {}
     spaces: () => [{ active: true, id: "s1", folder: state.folder ?? ROOT, machine }], panes: () => [], focused: () => ({}),
     shared: (k) => store[k], setShared: (k, v) => { store[k] = v; },
     readTextFile: async (p, opts = {}) => {
-      if (p === "/app/filer-pro.json") return config;
+      if (p === "/app/explorer.json") return config;
       if (p.startsWith("/app/")) return null;
       log.reads.push({ p, on: opts.on ?? null });
       try { return fs.readFileSync(p, "utf8"); } catch { return null; }
@@ -155,7 +155,7 @@ function world({ machine = null, config = null, link = false, git = false } = {}
 
 // The panel copy through the real init (timers, lease, request folder watch), settled.
 async function boot(w) {
-  const self = new FilerPro();
+  const self = new Explorer();
   self.init({}, w.cx);
   await settle(120);
   return self;
@@ -279,14 +279,14 @@ test("local: an image is probed again only when the watch batch names it", async
   assert.equal(self.doc.path, "cache/k2.png", "a new cache key: swapped in place");
 });
 
-test("remote: the open file reloads after an own action (filer-pro.changed), in place", async () => {
+test("remote: the open file reloads after an own action (explorer.changed), in place", async () => {
   const w = world({ machine: "box" });
   w.put("a.txt", "one\n");
   const self = await boot(w);
   await opened(w, self);
   const code = self.code;
   w.put("a.txt", "two\n");
-  w.store["filer-pro.changed"] = { at: 1 };
+  w.store["explorer.changed"] = { at: 1 };
   await w.run(250);
   await settle();
   assert.equal(self.code, code);
@@ -301,7 +301,7 @@ test("remote: an unchanged open file is not probed again after an own action", a
   const self = await boot(w);
   await opened(w, self);
   const probes = PROBES(w).length, sets = self.code.sets.length;
-  w.store["filer-pro.changed"] = { at: 1 };
+  w.store["explorer.changed"] = { at: 1 };
   await w.run(250);
   await settle();
   assert.equal(PROBES(w).length, probes, "no probe for an unchanged file");
@@ -318,7 +318,7 @@ test("the refresh button reloads the tree and the open file, also on a machine",
     const button = byId(tree, "files-refresh");
     assert.ok(button, "a refresh button in the header");
     assert.equal(button.calls.find(([k]) => k === "tooltip")?.[1], "Refresh all trees");
-    assert.equal(button.kids.find((k) => k.kind === "svg")?.args[0], "mods/filer-pro/refresh-cw.svg");
+    assert.equal(button.kids.find((k) => k.kind === "svg")?.args[0], "mods/explorer/refresh-cw.svg");
     click(tree, "files-refresh", w.cx);
     await settle();
     assert.ok(LISTS(w).length > lists, `${machine}: the tree reloaded`);
@@ -348,13 +348,13 @@ test("edit: the panel's own save does not reload itself in a loop", async () => 
   click(self.render(w.rcx), "files-save", w.cx);
   await settle(200);
   assert.equal(w.read("a.txt"), "two\n");
-  const at = w.store["filer-pro.changed"]?.at;
+  const at = w.store["explorer.changed"]?.at;
   assert.ok(at, "the save signals the change");
   const reads = READS(w, "a.txt").length, probes = PROBES(w).length;
   w.fire(w.ROOT, [path.join(w.ROOT, "a.txt")]); // the folder watch sees the own write too
   await w.run(5_000);
   await settle();
-  assert.equal(w.store["filer-pro.changed"].at, at, "no new change signal");
+  assert.equal(w.store["explorer.changed"].at, at, "no new change signal");
   assert.equal(PROBES(w).length, probes, "no new probe");
   assert.ok(READS(w, "a.txt").length <= reads + 1, "read at most once to compare");
   assert.ok(self.edit && !self.edit.dirty, "still editing, clean");
@@ -369,7 +369,7 @@ test("edit: a dirty buffer is never overwritten, whatever the trigger", async ()
   type(w, self.edit.state, "mine\n");
   w.put("a.txt", "theirs\n");
   w.fire(w.ROOT, [path.join(w.ROOT, "a.txt")]);
-  w.store["filer-pro.changed"] = { at: 7 };
+  w.store["explorer.changed"] = { at: 7 };
   await w.run(1_000);
   click(self.render(w.rcx), "files-refresh", w.cx);
   await settle();
@@ -409,7 +409,7 @@ test("triggers coalesce while the machine is slow: one exec in flight, one more 
   w.state.maxInFlight = 0;
   const lists = LISTS(w).length;
   for (let i = 0; i < 10; i++) {
-    w.store["filer-pro.changed"] = { at: 100 + i };
+    w.store["explorer.changed"] = { at: 100 + i };
     await w.run(1_000);
     click(self.render(w.rcx), "files-refresh", w.cx);
     await settle(5);
@@ -492,7 +492,7 @@ test("preview: Refresh re-renders a preview that does not match the text on scre
 // ---- a file in an error state is not read again on every change signal (regression of #31 with #32/#33)
 
 for (const [where, machine] of [["remote", "box"], ["local", null]]) {
-  test(`error state (${where}): filer-pro.changed does not read the file again; Refresh and a click do`, async () => {
+  test(`error state (${where}): explorer.changed does not read the file again; Refresh and a click do`, async () => {
     const w = world({ machine });
     w.put("bin.txt", "a\0b\n"); // a NUL: shown as an error, no editor
     const self = await boot(w);
@@ -502,7 +502,7 @@ for (const [where, machine] of [["remote", "box"], ["local", null]]) {
     const nonList = () => w.log.execs.filter((e) => !(e.cmd === "sh" && e.args[1] === LIST_SCRIPT) && e.cmd !== "git").length;
     const execs = nonList();
     for (let i = 0; i < 5; i++) {
-      w.store["filer-pro.changed"] = { at: 1000 + i };
+      w.store["explorer.changed"] = { at: 1000 + i };
       await w.run(1_000);
       await settle();
     }
@@ -545,12 +545,12 @@ test("loading a large file through a job: signals and Refresh read nothing and l
   quickSleep(w);
   let outcomes = 0;
   const previewer = { loadOutcome: () => { outcomes++; return { show: false, error: "Load failed" }; } };
-  w.store["filer-pro.jobs"] = { j1: { id: "j1", state: "running" } };
+  w.store["explorer.jobs"] = { j1: { id: "j1", state: "running" } };
   self.waitLoad(previewer, "j1", "a.txt", w.cx);
   await settle();
   assert.equal(self.fileError, "Loading… · progress in the transfers bar");
   const reads = READS(w, "a.txt").length, execs = w.log.execs.length;
-  w.store["filer-pro.changed"] = { at: 4242 };
+  w.store["explorer.changed"] = { at: 4242 };
   await w.run(1_000);
   click(self.render(w.rcx), "files-refresh", w.cx);
   await settle(200);
@@ -559,7 +559,7 @@ test("loading a large file through a job: signals and Refresh read nothing and l
   assert.equal(READS(w, "a.txt").length, reads, "no read of the file meanwhile");
   assert.equal(self.fileError, "Loading… · progress in the transfers bar", "still waiting");
   assert.ok(w.log.execs.slice(execs).every((e) => e.cmd === "git" || e.args[1] === LIST_SCRIPT), "only the tree reloads");
-  w.store["filer-pro.jobs"] = { j1: { id: "j1", state: "failed" } };
+  w.store["explorer.jobs"] = { j1: { id: "j1", state: "failed" } };
   await settle(100);
   assert.equal(outcomes, 1, "one wait loop ends, not two");
   assert.equal(self.fileError, "Load failed");
@@ -692,7 +692,7 @@ test("watch filter: .git index changes refresh the marks, .git objects do not; h
 
 async function chmodded(w, perms, mode) {
   if (mode !== undefined) fs.chmodSync(path.join(w.REAL, "a.txt"), mode);
-  w.store["filer-pro.changed"] = { at: 9000 + Math.random(), perms };
+  w.store["explorer.changed"] = { at: 9000 + Math.random(), perms };
   await w.run(1000);
   await settle(100);
 }
@@ -774,7 +774,7 @@ test("chmod: a Markdown file shown as source is probed again too (its preview is
   assert.equal(self.editCheck?.state, "ok");
   assert.ok(self.previewer && self.doc, "a previewer is set in the source view too");
   fs.chmodSync(path.join(w.ROOT, "a.md"), 0o440);
-  w.store["filer-pro.changed"] = { at: 9100, perms: { machine: null, path: path.join(w.ROOT, "a.md"), recursive: false } };
+  w.store["explorer.changed"] = { at: 9100, perms: { machine: null, path: path.join(w.ROOT, "a.md"), recursive: false } };
   await w.run(1000);
   await settle(100);
   assert.equal(self.editCheck?.state, "refused", "the edit check follows the new mode");
@@ -811,7 +811,7 @@ test("#39 remote: a clean edit buffer reloads with one exec and takes the new ba
   assert.ok(self.enterEdit(w.cx));
   w.put("a.txt", "two\n");
   const mid = FILE_EXECS(w).length;
-  w.store["filer-pro.changed"] = { at: 77 };
+  w.store["explorer.changed"] = { at: 77 };
   await w.run(250);
   await settle(100);
   assert.equal(FILE_EXECS(w).length - mid, 1);
@@ -949,7 +949,7 @@ test("R5: a chmod of a local file that is not UTF-8 reads it again (forced, loss
   self.editCheck = null; // the next decision must come from the chmod
   const n = FILE_EXECS(w).length;
   fs.chmodSync(p, 0o444);
-  w.store["filer-pro.changed"] = { at: 9300, perms: { machine: null, path: p, recursive: false } };
+  w.store["explorer.changed"] = { at: 9300, perms: { machine: null, path: p, recursive: false } };
   await w.run(1000);
   await settle(100);
   assert.equal(FILE_EXECS(w).length, n + 1, "one bounded read, locally");
@@ -966,7 +966,7 @@ test("R5: a chmod of a remote file that is not UTF-8 gives its edit check with o
   assert.equal(self.code.value(), "caf\ufffd\n");
   self.editCheck = null;
   const n = FILE_EXECS(w).length;
-  w.store["filer-pro.changed"] = { at: 9400, perms: { machine: "box", path: path.join(w.ROOT, "l.txt"), recursive: false } };
+  w.store["explorer.changed"] = { at: 9400, perms: { machine: "box", path: path.join(w.ROOT, "l.txt"), recursive: false } };
   await w.run(1000);
   await settle(100);
   assert.equal(FILE_EXECS(w).length, n + 1);
@@ -983,7 +983,7 @@ test("R5: a remote chmod covered by perms costs one exec for the open file; the 
   assert.equal(self.editCheck.state, "ok");
   const n = FILE_EXECS(w).length;
   fs.chmodSync(path.join(w.ROOT, "a.txt"), 0o440);
-  w.store["filer-pro.changed"] = { at: 9500, perms: { machine: "box", path: path.join(w.ROOT, "a.txt"), recursive: false } };
+  w.store["explorer.changed"] = { at: 9500, perms: { machine: "box", path: path.join(w.ROOT, "a.txt"), recursive: false } };
   await w.run(1000);
   await settle(100);
   assert.equal(FILE_EXECS(w).length, n + 1, "one exec");

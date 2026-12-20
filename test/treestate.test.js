@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TREE_FIELDS, createTree, pinnedContext, readLocalTree, writeLocalTree, startFolder } from "../mods/filer-pro/lib/treestate.js";
+import { TREE_FIELDS, createTree, pinnedContext, readLocalTree, writeLocalTree, startFolder } from "../mods/explorer/lib/treestate.js";
 
 test("createTree gives empty, independent state per call", () => {
   const a = createTree("follow"), b = createTree("follow");

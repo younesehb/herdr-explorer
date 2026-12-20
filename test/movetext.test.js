@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MOVE_MARK, moveDetail } from "../mods/filer-pro/lib/movetext.js";
+import { MOVE_MARK, moveDetail } from "../mods/explorer/lib/movetext.js";
 
 test("MOVE_MARK is the scissors", () => assert.equal(MOVE_MARK, "✂"));
 test("moveDetail: every phase for a remote and a local source", () => {

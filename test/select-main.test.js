@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
-import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { rowMenuItems, rootMenuItems, menuHeight } from "../mods/filer-pro/lib/menuitems.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
+import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { rowMenuItems, rootMenuItems, menuHeight } from "../mods/explorer/lib/menuitems.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -36,7 +36,7 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -70,7 +70,7 @@ function fakeCx() {
 }
 // A panel copy that has loaded ROOT through main.js's own listing.
 async function loaded(cx) {
-  const self = Object.assign(Object.create(FilerPro.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
+  const self = Object.assign(Object.create(Explorer.prototype), { cfg: DEFAULTS, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx);
   await settle();
   return self;
@@ -96,9 +96,9 @@ const clickRow = (self, cx, name, n, modifiers = {}) => handler(byId(self.render
 test("#98 menu: Select Files sets the shared select request for a row and closes the menu", () => {
   for (const machine of [null, "box"]) {
     const { log, store } = host({ props: menuFor(machine ? { machine } : {}) });
-    const menu = Object.create(FilerPro.prototype);
-    handler(byId(menu.overlayView(fakeCx()), "filer-pro-menu-select-files"), "on_click")({}, fakeCx());
-    const req = store["filer-pro.select"];
+    const menu = Object.create(Explorer.prototype);
+    handler(byId(menu.overlayView(fakeCx()), "explorer-menu-select-files"), "on_click")({}, fakeCx());
+    const req = store["explorer.select"];
     assert.deepEqual({ ...req, id: undefined }, { id: undefined, mode: "start", machine, root: ROOT, path: `${ROOT}/src` });
     assert.ok(req.id);
     assert.deepEqual(log.closed, ["menu1"]);
@@ -107,17 +107,17 @@ test("#98 menu: Select Files sets the shared select request for a row and closes
 
 test("#98 menu: the free area menu starts the mode without a row", () => {
   const { log, store } = host({ props: { overlay: "menu1", view: "menu", scope: "root", root: ROOT, folder: ROOT } });
-  const menu = Object.create(FilerPro.prototype);
-  handler(byId(menu.overlayView(fakeCx()), "filer-pro-menu-select-files"), "on_click")({}, fakeCx());
-  assert.deepEqual({ ...store["filer-pro.select"], id: undefined }, { id: undefined, mode: "start", machine: null, root: ROOT, path: null });
+  const menu = Object.create(Explorer.prototype);
+  handler(byId(menu.overlayView(fakeCx()), "explorer-menu-select-files"), "on_click")({}, fakeCx());
+  assert.deepEqual({ ...store["explorer.select"], id: undefined }, { id: undefined, mode: "start", machine: null, root: ROOT, path: null });
   assert.deepEqual(log.closed, ["menu1"]);
 });
 
 test("#98 menu: no Select Files entry in the popup while the mode is on", () => {
   host({ props: menuFor({ selecting: true }) });
-  assert.equal(byId(Object.create(FilerPro.prototype).overlayView(fakeCx()), "filer-pro-menu-select-files"), undefined);
+  assert.equal(byId(Object.create(Explorer.prototype).overlayView(fakeCx()), "explorer-menu-select-files"), undefined);
   host({ props: menuFor({}) });
-  assert.ok(byId(Object.create(FilerPro.prototype).overlayView(fakeCx()), "filer-pro-menu-select-files"));
+  assert.ok(byId(Object.create(Explorer.prototype).overlayView(fakeCx()), "explorer-menu-select-files"));
 });
 
 test("#98 right click: both popups carry selecting and are sized from it", async () => {
@@ -255,7 +255,7 @@ test("#98 pollSelect: start adds the row and turns the mode on, once per id", as
   const { self, cx, store } = await multi();
   self.selectSeen = null;
   self.setSelection({ selected: new Set(["b.txt"]), anchor: "b.txt", base: new Set(["b.txt"]) });
-  store["filer-pro.select"] = { id: "s1", mode: "start", machine: null, root: ROOT, path: `${ROOT}/a.txt` };
+  store["explorer.select"] = { id: "s1", mode: "start", machine: null, root: ROOT, path: `${ROOT}/a.txt` };
   self.pollSelect(cx);
   await settle();
   assert.equal(self.selecting, true);
@@ -270,7 +270,7 @@ test("#98 pollSelect: start adds the row and turns the mode on, once per id", as
 test("#98 pollSelect: other machine or root ignored; no path keeps the selection; clear keeps the mode", async () => {
   const { self, cx, store } = await multi();
   self.selectSeen = null;
-  const send = async (r) => { store["filer-pro.select"] = r; self.pollSelect(cx); await settle(); };
+  const send = async (r) => { store["explorer.select"] = r; self.pollSelect(cx); await settle(); };
   await send({ id: "s1", mode: "start", machine: "other", root: ROOT, path: `${ROOT}/a.txt` });
   await send({ id: "s2", mode: "start", machine: null, root: "/elsewhere", path: "/elsewhere/a.txt" });
   assert.equal(self.selecting, false);
@@ -417,7 +417,7 @@ test("#98 bar: hidden without a selection, counts and clears with one, Done ends
 });
 
 test("#98 bar: not while a file is open; before the transfers bar otherwise", async () => {
-  const { self, cx } = await multi({ store: { "filer-pro.jobs": [{ id: "j1", kind: "copy", name: "x", state: "running", direction: "local", bytes: 1, total: 2, rate: 1, percent: 50 }] } });
+  const { self, cx } = await multi({ store: { "explorer.jobs": [{ id: "j1", kind: "copy", name: "x", state: "running", direction: "local", bytes: 1, total: 2, rate: 1, percent: 50 }] } });
   clickRow(self, cx, "a.txt", 1, CMD);
   const order = self.render(cx).kids.map(idOf);
   assert.equal(order.indexOf("files-selection") + 1, order.indexOf("transfers"));
@@ -454,15 +454,15 @@ test("#99 right click: a folder and its child count as one item, an unselected r
 
 const written = (log) => log.writes.filter((w) => String(w.p).includes("/requests/ui-")).map((w) => JSON.parse(w.text));
 const multiMenu = (extra = {}) => menuFor({ count: 2, items: [{ path: `${ROOT}/a.txt`, isDir: false }, { path: `${ROOT}/src`, isDir: true }], ...extra });
-const menuClick = (id) => { const m = Object.create(FilerPro.prototype); handler(byId(m.overlayView(fakeCx()), id), "on_click")({}, fakeCx()); return m; };
+const menuClick = (id) => { const m = Object.create(Explorer.prototype); handler(byId(m.overlayView(fakeCx()), id), "on_click")({}, fakeCx()); return m; };
 
 test("#99 multi menu: Copy, Cut and Delete write one request with the list; no Download on this computer (#112)", async () => {
   const { log } = host({ props: multiMenu() });
   const list = [{ path: `${ROOT}/a.txt`, is_dir: false }, { path: `${ROOT}/src`, is_dir: true }];
-  menuClick("filer-pro-menu-copy");
-  menuClick("filer-pro-menu-cut");
-  menuClick("filer-pro-menu-delete");
-  assert.equal(byId(Object.create(FilerPro.prototype).overlayView(fakeCx()), "filer-pro-menu-download"), undefined);
+  menuClick("explorer-menu-copy");
+  menuClick("explorer-menu-cut");
+  menuClick("explorer-menu-delete");
+  assert.equal(byId(Object.create(Explorer.prototype).overlayView(fakeCx()), "explorer-menu-download"), undefined);
   await settle();
   assert.deepEqual(written(log), [
     { action: "clip", items: list, root: ROOT },
@@ -473,25 +473,25 @@ test("#99 multi menu: Copy, Cut and Delete write one request with the list; no D
 });
 test("#99 multi menu on a machine: Download is one download request with paths", async () => {
   const { log } = host({ props: multiMenu({ machine: "box" }) });
-  menuClick("filer-pro-menu-download");
+  menuClick("explorer-menu-download");
   await settle();
   assert.deepEqual(written(log), [{ action: "download", machine: "box", paths: [`${ROOT}/a.txt`, `${ROOT}/src`] }]);
 });
 test("#99 multi menu: Paste keeps today's request, Clear Selection sets the clear request and closes", async () => {
   const { log, store } = host({ props: multiMenu() });
-  menuClick("filer-pro-menu-clear-selection");
-  assert.equal(store["filer-pro.select"].mode, "clear");
-  assert.equal(store["filer-pro.select"].root, ROOT);
+  menuClick("explorer-menu-clear-selection");
+  assert.equal(store["explorer.select"].mode, "clear");
+  assert.equal(store["explorer.select"].root, ROOT);
   assert.deepEqual(log.closed, ["menu1"]);
-  store["filer-pro.clipboard"] = { machine: null, items: [{ path: "/tmp/x", isDir: false }], at: 1 };
-  menuClick("filer-pro-menu-paste");
+  store["explorer.clipboard"] = { machine: null, items: [{ path: "/tmp/x", isDir: false }], at: 1 };
+  menuClick("explorer-menu-paste");
   await settle();
   assert.deepEqual(written(log), [{ action: "paste", folder: `${ROOT}/src`, root: ROOT }]);
 });
 test("#99 multi menu: Copy 2 Paths writes one shell-quoted path per line", async () => {
   host({ props: multiMenu({ items: [{ path: `${ROOT}/a b.txt`, isDir: false }, { path: `${ROOT}/src`, isDir: true }] }) });
-  const menu = Object.create(FilerPro.prototype);
-  const entry = byId(menu.overlayView(fakeCx()), "filer-pro-menu-copy-path");
+  const menu = Object.create(Explorer.prototype);
+  const entry = byId(menu.overlayView(fakeCx()), "explorer-menu-copy-path");
   assert.ok(entry, "the entry is there");
   assert.deepEqual([...walk(entry)].flatMap((e) => e.kids ?? []).filter((k) => typeof k === "string"), ["Copy 2 Paths"]);
 });

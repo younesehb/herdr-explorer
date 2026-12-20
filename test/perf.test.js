@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { createPerf, lagProbe, PERF_DIR, PERF_FILE } from "../mods/filer-pro/lib/perf.js";
+import { createPerf, lagProbe, PERF_DIR, PERF_FILE } from "../mods/explorer/lib/perf.js";
 import { summary, check } from "../scripts/perf-report.mjs";
 import { mkTmp } from "./tmp-helper.js";
 
@@ -64,8 +64,8 @@ test("report CLI: FAIL exits 1, PASS exits 0", async () => {
 });
 
 test("perf file lives under the app's data folder", () => {
-  assert.equal(PERF_DIR, "data/filer-pro");
-  assert.equal(PERF_FILE, "data/filer-pro/perf.jsonl");
+  assert.equal(PERF_DIR, "data/explorer");
+  assert.equal(PERF_FILE, "data/explorer/perf.jsonl");
 });
 
 test("drain serializes each sample once; text() does not serialize again", () => {

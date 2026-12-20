@@ -1,10 +1,10 @@
 // Recording fakes for the herdr APIs the job manager gets by injection (not a test itself).
-import { SIZE_SCRIPT } from "../../mods/filer-pro/lib/sizes.js";
-import { LINKS_SCRIPT } from "../../mods/filer-pro/lib/links.js";
-import { PROBE_SCRIPT, READ_SCRIPT } from "../../mods/filer-pro/lib/textedit.js";
-import { ARCHIVE_PROBE_SCRIPT, ARCHIVE_SIZE_SCRIPT, EXTRACT_STOP_SCRIPT } from "../../mods/filer-pro/lib/archives.js";
-import { MOVE_VERIFY_SCRIPT } from "../../mods/filer-pro/lib/verify.js";
-import { EXISTS_SCRIPT, LIST_SCRIPT, RESOLVE_SCRIPT, REPLACE_CHECK_SCRIPT, MARK_SCRIPT, UNMARK_SCRIPT, OVERLAP_SCRIPT } from "../../mods/filer-pro/lib/jobs.js";
+import { SIZE_SCRIPT } from "../../mods/explorer/lib/sizes.js";
+import { LINKS_SCRIPT } from "../../mods/explorer/lib/links.js";
+import { PROBE_SCRIPT, READ_SCRIPT } from "../../mods/explorer/lib/textedit.js";
+import { ARCHIVE_PROBE_SCRIPT, ARCHIVE_SIZE_SCRIPT, EXTRACT_STOP_SCRIPT } from "../../mods/explorer/lib/archives.js";
+import { MOVE_VERIFY_SCRIPT } from "../../mods/explorer/lib/verify.js";
+import { EXISTS_SCRIPT, LIST_SCRIPT, RESOLVE_SCRIPT, REPLACE_CHECK_SCRIPT, MARK_SCRIPT, UNMARK_SCRIPT, OVERLAP_SCRIPT } from "../../mods/explorer/lib/jobs.js";
 
 const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });
 
@@ -69,7 +69,7 @@ export function createFake(over = {}) {
     if (f.readErrors[p]) throw f.readErrors[p];
     return f.files[p] ?? null;
   };
-  f.jobs = () => f.store["filer-pro.jobs"] ?? {};
+  f.jobs = () => f.store["explorer.jobs"] ?? {};
   f.hcRuns = () => f.hcCalls.filter((a) => a[0] === "run");
   f.execsOf = (cmd) => f.execCalls.filter((c) => c.cmd === cmd);
 

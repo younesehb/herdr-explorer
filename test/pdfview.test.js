@@ -1,4 +1,4 @@
-// The PDF part of mods/filer-pro/preview/index.js on stubbed gpui modules: the header buttons (panel and dialog) and the two
+// The PDF part of mods/explorer/preview/index.js on stubbed gpui modules: the header buttons (panel and dialog) and the two
 // views (picture in the panel, pages in the dialog). Every builder call is recorded so the tree can be searched.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,8 +16,8 @@ const hooks = `const S = ${JSON.stringify(GPUI)};
 export async function resolve(s, c, next) { return s === "gpui-kit" || s === "gpui-base" ? { url: "stub:gpui", shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u === "stub:gpui" ? { format: "module", shortCircuit: true, source: S } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const { tools, view } = await import("../mods/filer-pro/preview/index.js");
-const { ACTIONS, PDF_CONTEXT } = await import("../mods/filer-pro/lib/pdfkeys.js");
+const { tools, view } = await import("../mods/explorer/preview/index.js");
+const { ACTIONS, PDF_CONTEXT } = await import("../mods/explorer/lib/pdfkeys.js");
 
 const t = { muted: "muted", dim: "dim", hover: "hover", selected: "selected", border: "border", raised: "raised", ansi1: "red", foreground: "fg" };
 const calls = (e, name) => e.calls.filter(([k]) => k === name);
@@ -41,8 +41,8 @@ test("panel: previous, counter, next only, as icon buttons with ids, tooltips an
   assert.equal(arg(prev, "accessibility_label"), "Previous page");
   assert.equal(arg(next, "tooltip"), "Next page");
   assert.equal(arg(next, "accessibility_label"), "Next page");
-  assert.equal(all(prev).find((e) => e.tag === "svg").args[0], "mods/filer-pro/chevron-left.svg");
-  assert.equal(all(next).find((e) => e.tag === "svg").args[0], "mods/filer-pro/chevron-right.svg");
+  assert.equal(all(prev).find((e) => e.tag === "svg").args[0], "mods/explorer/chevron-left.svg");
+  assert.equal(all(next).find((e) => e.tag === "svg").args[0], "mods/explorer/chevron-right.svg");
   assert.equal(textOf(counter), "3 / 12");
   assert.equal(arg(counter, "text_size"), 11);
   assert.equal(arg(counter, "text_color"), "muted");
@@ -84,11 +84,11 @@ test("dialog adds the layout control and the zoom controls after the page button
   assert.deepEqual(IDS.map((id) => order.indexOf(id)), IDS.map((id) => order.indexOf(id)).sort((a, b) => a - b), "left to right");
   assert.equal(textOf(byId(out, "files-zoom-level")), "125 %");
   const glyph = (id) => all(byId(out, id)).find((e) => e.tag === "svg").args[0];
-  assert.equal(glyph("files-layout-single"), "mods/filer-pro/rectangle-vertical.svg");
-  assert.equal(glyph("files-layout-spread"), "mods/filer-pro/two-pages.svg");
-  assert.equal(glyph("files-zoom-out"), "mods/filer-pro/minus.svg");
-  assert.equal(glyph("files-zoom-in"), "mods/filer-pro/plus.svg");
-  assert.equal(out.flatMap(all).some((e) => e.args[0] === "mods/filer-pro/move-horizontal.svg"), false, "move-horizontal is gone");
+  assert.equal(glyph("files-layout-single"), "mods/explorer/rectangle-vertical.svg");
+  assert.equal(glyph("files-layout-spread"), "mods/explorer/two-pages.svg");
+  assert.equal(glyph("files-zoom-out"), "mods/explorer/minus.svg");
+  assert.equal(glyph("files-zoom-in"), "mods/explorer/plus.svg");
+  assert.equal(out.flatMap(all).some((e) => e.args[0] === "mods/explorer/move-horizontal.svg"), false, "move-horizontal is gone");
   assert.deepEqual(["files-layout-single", "files-layout-spread", "files-zoom-out", "files-zoom-in"].map((id) => arg(byId(out, id), "tooltip")), ["Single page", "Two pages", "Zoom out", "Zoom in"]);
   assert.deepEqual(["files-layout-single", "files-layout-spread", "files-zoom-out", "files-zoom-in"].map((id) => arg(byId(out, id), "accessibility_label")), ["Single page", "Two pages", "Zoom out", "Zoom in"]);
   assert.deepEqual(["files-zoom-page", "files-zoom-width", "files-zoom-actual"].map((id) => textOf(byId(out, id))), ["Page", "Width", "100 %"]);

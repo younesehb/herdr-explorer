@@ -1,11 +1,11 @@
-// Issue #23 in mods/filer-pro/main.js: the menu entry opens the dialog, the dialog reads the mode, warnings show live
+// Issue #23 in mods/explorer/main.js: the menu entry opens the dialog, the dialog reads the mode, warnings show live
 // under the fields, Apply runs chmod at once, and the dialog keeps one size in every state. main.js is loaded with stubbed host modules (as in test/bundles-main.test.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { GUARD_SCRIPT } from "../mods/filer-pro/lib/fileops.js";
-import { PROBE_SCRIPT, CHMOD_SCRIPT, COUNT_SCRIPT } from "../mods/filer-pro/lib/perms.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
+import { GUARD_SCRIPT } from "../mods/explorer/lib/fileops.js";
+import { PROBE_SCRIPT, CHMOD_SCRIPT, COUNT_SCRIPT } from "../mods/explorer/lib/perms.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -37,8 +37,8 @@ export class InputState { static new(o) { const s = new InputState(); s.v = o.va
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
-const { PERMS_SIZE, LAYOUT } = await import("../mods/filer-pro/ui/permsdialog.js");
+const Explorer = (await import("../mods/explorer/main.js")).default;
+const { PERMS_SIZE, LAYOUT } = await import("../mods/explorer/ui/permsdialog.js");
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -86,7 +86,7 @@ async function dialog(over = {}) {
     return over.answer?.(cmd, args);
   } });
   const cx = fakeCx();
-  const self = Object.assign(Object.create(FilerPro.prototype), {});
+  const self = Object.assign(Object.create(Explorer.prototype), {});
   self.init(null, cx);
   await settle();
   return { self, log, cx, view: () => self.render(cx) };
@@ -95,9 +95,9 @@ async function dialog(over = {}) {
 test("the row menu entry Permissions… opens the dialog with the entry, its root and machine", () => {
   const log = host({ props: { overlay: "m1", view: "menu", machine: "box", root: ROOT, path: FILE, isDir: false, folder: ROOT } });
   const cx = fakeCx();
-  const self = Object.assign(Object.create(FilerPro.prototype), {});
+  const self = Object.assign(Object.create(Explorer.prototype), {});
   self.init(null, cx);
-  click(self.render(cx), "filer-pro-menu-permissions", cx);
+  click(self.render(cx), "explorer-menu-permissions", cx);
   const o = log.overlays.at(-1);
   assert.equal(o.props.view, "permissions");
   assert.deepEqual([o.props.machine, o.props.path, o.props.root, o.props.isDir], ["box", FILE, ROOT, false]);
@@ -109,9 +109,9 @@ test("the row menu entry Permissions… opens the dialog with the entry, its roo
 test("on local Windows the menu entry is dimmed and does nothing", () => {
   const log = host({ platform: "windows", props: { overlay: "m1", view: "menu", root: ROOT, path: FILE, isDir: false, folder: ROOT } });
   const cx = fakeCx();
-  const self = Object.assign(Object.create(FilerPro.prototype), {});
+  const self = Object.assign(Object.create(Explorer.prototype), {});
   self.init(null, cx);
-  assert.equal(click(self.render(cx), "filer-pro-menu-permissions", cx), false);
+  assert.equal(click(self.render(cx), "explorer-menu-permissions", cx), false);
   assert.equal(log.overlays.length, 0);
 });
 
@@ -124,39 +124,39 @@ test("the dialog reads the mode with the probe script, path as argv, on the mach
 });
 
 const textIn = (el) => [...walk(el)].flatMap((e) => e.kids).filter((k) => typeof k === "string").join("\n");
-const notesText = (view) => textIn(byId(view(), "filer-pro-perms-notes"));
+const notesText = (view) => textIn(byId(view(), "explorer-perms-notes"));
 
 test("there is no confirmation step: Apply runs chmod with the five digit mode and the path as argv, reloads and closes", async () => {
   const { log, cx, view, self } = await dialog({ answer: (cmd, args) => (args[1] === CHMOD_SCRIPT ? { code: 0, stdout: "0600\n", stderr: "" } : undefined) });
-  click(view(), "filer-pro-perms-group-r", cx);
-  click(view(), "filer-pro-perms-others-r", cx);
+  click(view(), "explorer-perms-group-r", cx);
+  click(view(), "explorer-perms-others-r", cx);
   assert.equal(self.perms.input.value(), "600", "the octal field follows the boxes");
-  click(view(), "filer-pro-perms-apply", cx);
+  click(view(), "explorer-perms-apply", cx);
   await settle();
   assert.deepEqual(execsOf(log, CHMOD_SCRIPT).map((e) => e.args), [["-c", CHMOD_SCRIPT, "x", "00600", FILE, "0"]]);
-  assert.ok(log.shared.some(([k]) => k === "filer-pro.changed"), "the row reloads");
+  assert.ok(log.shared.some(([k]) => k === "explorer.changed"), "the row reloads");
   assert.deepEqual(log.closed, ["ov1"]);
   assert.deepEqual(log.notes.map((n) => [n.title, n.level, n.body]), [["Permissions changed", "success", "report.txt: 644 → 600"]]);
-  assert.equal(byId(view(), "filer-pro-perms-confirm"), undefined);
-  assert.equal(byId(view(), "filer-pro-perms-back"), undefined);
+  assert.equal(byId(view(), "explorer-perms-confirm"), undefined);
+  assert.equal(byId(view(), "explorer-perms-back"), undefined);
 });
 
 test("warnings show live under the fields and go away again", async () => {
   const { cx, view } = await dialog();
   assert.equal(notesText(view), "No changes.");
-  click(view(), "filer-pro-perms-group-w", cx);
-  click(view(), "filer-pro-perms-others-w", cx);
+  click(view(), "explorer-perms-group-w", cx);
+  click(view(), "explorer-perms-others-w", cx);
   assert.match(notesText(view), /World writable/);
-  click(view(), "filer-pro-perms-others-w", cx);
+  click(view(), "explorer-perms-others-w", cx);
   assert.equal(notesText(view), "644 → 664, no warnings.");
-  click(view(), "filer-pro-perms-owner-r", cx);
+  click(view(), "explorer-perms-owner-r", cx);
   assert.match(notesText(view), /your own read permission/);
 });
 
 test("Cancel changes nothing", async () => {
   const { log, cx, view } = await dialog();
-  click(view(), "filer-pro-perms-others-r", cx);
-  click(view(), "filer-pro-perms-cancel", cx);
+  click(view(), "explorer-perms-others-r", cx);
+  click(view(), "explorer-perms-cancel", cx);
   assert.deepEqual(log.closed, ["ov1"]);
   assert.equal(execsOf(log, CHMOD_SCRIPT).length, 0);
 });
@@ -166,42 +166,42 @@ test("a result that differs from the request is a warning notice (the system dro
   self.perms.input.v = "2755"; // typed into the octal field
   self.perms.input.h.change({}, cx);
   assert.match(notesText(view), /sets setgid/);
-  click(view(), "filer-pro-perms-apply", cx);
+  click(view(), "explorer-perms-apply", cx);
   await settle();
   assert.deepEqual(execsOf(log, CHMOD_SCRIPT).map((e) => e.args[3]), ["02755"]);
   assert.deepEqual(log.notes.map((n) => [n.title, n.level, n.body]), [["Permissions differ from the request", "warning", "photos: asked for 2755, the system set 755"]]);
-  assert.ok(log.shared.some(([k]) => k === "filer-pro.changed"), "the row reloads anyway");
+  assert.ok(log.shared.some(([k]) => k === "explorer.changed"), "the row reloads anyway");
 });
 
 test("a refusal by the system stays in the dialog, which stays open", async () => {
   const { log, cx, view, self } = await dialog({ answer: (cmd, args) => (args[1] === CHMOD_SCRIPT ? { code: 1, stdout: "", stderr: "chmod: cannot access 'x': Permission denied\n" } : undefined) });
-  click(view(), "filer-pro-perms-others-r", cx);
-  click(view(), "filer-pro-perms-apply", cx);
+  click(view(), "explorer-perms-others-r", cx);
+  click(view(), "explorer-perms-apply", cx);
   await settle();
   assert.equal(self.perms.error, "chmod: cannot access 'x': Permission denied");
   assert.match(notesText(view), /Permission denied/);
   assert.deepEqual(log.closed, []);
   assert.equal(log.notes.length, 0);
   assert.equal(self.perms.busy, false);
-  assert.ok(log.shared.some(([k]) => k === "filer-pro.changed"), "the tree reloads anyway: a recursive change may have run halfway (#31)");
+  assert.ok(log.shared.some(([k]) => k === "explorer.changed"), "the tree reloads anyway: a recursive change may have run halfway (#31)");
 });
 
 const RECURSIVE_ANSWER = (count) => (cmd, args) => (args[1] === COUNT_SCRIPT ? { code: 0, stdout: `  ${count}\n`, stderr: "" } : args[1] === GUARD_SCRIPT ? { code: 0, stdout: nul("y", "d", ROOT, ROOT, "/Users/example", "n", "n", "n", "n"), stderr: "" } : undefined);
 
 test("Apply to enclosed items: ticking it counts the entries inside once and shows the number live; Apply runs chmod -R", async () => {
   const { log, cx, view, self } = await dialog({ probe: DIR_PROBE, props: { path: DIR, isDir: true }, answer: RECURSIVE_ANSWER(3) });
-  click(view(), "filer-pro-perms-recursive", cx);
+  click(view(), "explorer-perms-recursive", cx);
   assert.match(notesText(view), /Counting the items inside/);
   await settle();
   assert.deepEqual(execsOf(log, COUNT_SCRIPT).map((e) => e.args), [["-c", COUNT_SCRIPT, "x", DIR]]);
   assert.match(notesText(view), /on 3 items inside/);
-  click(view(), "filer-pro-perms-recursive", cx);
+  click(view(), "explorer-perms-recursive", cx);
   assert.doesNotMatch(notesText(view), /inside/);
-  click(view(), "filer-pro-perms-recursive", cx);
+  click(view(), "explorer-perms-recursive", cx);
   await settle();
   assert.equal(execsOf(log, COUNT_SCRIPT).length, 1, "counted once");
   assert.equal(execsOf(log, CHMOD_SCRIPT).length, 0, "ticking changes nothing");
-  click(view(), "filer-pro-perms-apply", cx);
+  click(view(), "explorer-perms-apply", cx);
   await settle();
   assert.equal(execsOf(log, CHMOD_SCRIPT)[0].args[5], "1");
   assert.equal(self.perms.count, 3);
@@ -210,16 +210,16 @@ test("Apply to enclosed items: ticking it counts the entries inside once and sho
 
 test("Apply to enclosed items: more than 10,000 items inside", async () => {
   const { cx, view } = await dialog({ probe: DIR_PROBE, props: { path: DIR, isDir: true }, answer: RECURSIVE_ANSWER(10001) });
-  click(view(), "filer-pro-perms-recursive", cx);
+  click(view(), "explorer-perms-recursive", cx);
   await settle();
   assert.match(notesText(view), /more than 10,000 items inside/);
 });
 
 test("Apply to enclosed items: the guard still refuses a protected folder, the dialog stays open", async () => {
   const { log, cx, view, self } = await dialog({ probe: DIR_PROBE, props: { path: "/Users/example", root: "/Users/example", isDir: true }, answer: RECURSIVE_ANSWER(5) });
-  click(view(), "filer-pro-perms-recursive", cx);
+  click(view(), "explorer-perms-recursive", cx);
   await settle();
-  click(view(), "filer-pro-perms-apply", cx);
+  click(view(), "explorer-perms-apply", cx);
   await settle();
   assert.equal(execsOf(log, CHMOD_SCRIPT).length, 0);
   assert.ok(self.perms.error, "the refusal is shown");
@@ -228,38 +228,38 @@ test("Apply to enclosed items: the guard still refuses a protected folder, the d
 
 test("the text label of every checkbox toggles it: the clickable element holds the label", async () => {
   const { cx, view, self } = await dialog({ probe: DIR_PROBE, props: { path: DIR, isDir: true }, answer: RECURSIVE_ANSWER(3) });
-  const row = byId(view(), "filer-pro-perms-recursive");
+  const row = byId(view(), "explorer-perms-recursive");
   assert.match(textIn(row), /Apply to enclosed items/);
   assert.ok(row.calls.some(([k]) => k === "on_click"));
   assert.ok(row.calls.some(([k, v]) => k === "role" && v === "check_box"));
-  const cell = byId(view(), "filer-pro-perms-group-w");
+  const cell = byId(view(), "explorer-perms-group-w");
   assert.ok(cell.calls.some(([k, v]) => k === "accessibility_label" && v === "Group write, not checked"));
-  click(view(), "filer-pro-perms-group-w", cx);
-  assert.ok(byId(view(), "filer-pro-perms-group-w").calls.some(([k, v]) => k === "accessibility_label" && v === "Group write, checked"));
+  click(view(), "explorer-perms-group-w", cx);
+  assert.ok(byId(view(), "explorer-perms-group-w").calls.some(([k, v]) => k === "accessibility_label" && v === "Group write, checked"));
   assert.equal(self.perms.text, "775");
 });
 
 test("the special bit chips are toggles: click flips the bit, field and notes follow; read only they do nothing", async () => {
   const { cx, view, self } = await dialog();
-  const chip = byId(view(), "filer-pro-perms-sticky");
+  const chip = byId(view(), "explorer-perms-sticky");
   assert.equal(textIn(chip), "sticky", "the chip shows its name");
   assert.ok(!chip.calls.some(([k]) => k === "hover"), "no hover change");
   assert.ok(chip.calls.some(([k, v]) => k === "role" && v === "check_box"));
   assert.ok(chip.calls.some(([k, v]) => k === "accessibility_label" && v === "sticky, not checked"));
-  assert.equal(click(view(), "filer-pro-perms-sticky", cx), true);
+  assert.equal(click(view(), "explorer-perms-sticky", cx), true);
   assert.equal(self.perms.input.value(), "1644");
   assert.match(notesText(view), /sets sticky/);
-  const on = byId(view(), "filer-pro-perms-sticky");
+  const on = byId(view(), "explorer-perms-sticky");
   assert.ok(on.calls.some(([k, v]) => k === "accessibility_label" && v === "sticky, checked"));
   assert.equal(textIn(on), "sticky", "the label stays visible when set");
   assert.ok(on.calls.some(([k, v]) => k === "bg" && v === "accent"), "set: accent fill");
   const ro = await dialog({ probe: nul("f", "0644", "0", "0", "root", "wheel", "501") });
-  assert.equal(click(ro.view(), "filer-pro-perms-setuid", ro.cx), false, "no click handler when read only");
+  assert.equal(click(ro.view(), "explorer-perms-setuid", ro.cx), false, "no click handler when read only");
 });
 
 test("Apply to enclosed items: no hover change, and the click target is only the box and its text", async () => {
   const { view } = await dialog({ probe: DIR_PROBE, props: { path: DIR, isDir: true } });
-  const root = view(), row = byId(root, "filer-pro-perms-recursive");
+  const root = view(), row = byId(root, "explorer-perms-recursive");
   const names = row.calls.map(([k]) => k);
   assert.ok(!names.includes("hover"), "no hover style");
   for (const k of ["flex_1", "w_full", "w", "px", "ml"]) assert.ok(!names.includes(k), `no ${k}: the row sizes to its content`);
@@ -286,7 +286,7 @@ test("the dialog keeps one size: no warning, the 666 warning, a folder with the 
   assert.match(notesText(b.view), /World writable/);
   sizes.push(["b: 666", footprint(b.view())]);
   const c = await dialog({ probe: DIR_PROBE, props: { path: DIR, isDir: true }, answer: RECURSIVE_ANSWER(3) });
-  click(c.view(), "filer-pro-perms-recursive", c.cx);
+  click(c.view(), "explorer-perms-recursive", c.cx);
   sizes.push(["c: counting", footprint(c.view())]);
   await settle();
   c.self.perms.input.v = "4777"; c.self.perms.input.h.change({}, c.cx);
@@ -306,9 +306,9 @@ test("the menu opens files and folders with the same size", () => {
   const sizes = [false, true].map((isDir) => {
     const log = host({ props: { overlay: "m1", view: "menu", machine: null, root: ROOT, path: FILE, isDir, folder: ROOT } });
     const cx = fakeCx();
-    const self = Object.assign(Object.create(FilerPro.prototype), {});
+    const self = Object.assign(Object.create(Explorer.prototype), {});
     self.init(null, cx);
-    click(self.render(cx), "filer-pro-menu-permissions", cx);
+    click(self.render(cx), "explorer-menu-permissions", cx);
     const o = log.overlays.at(-1);
     return [o.width, o.height];
   });
@@ -318,46 +318,46 @@ test("the menu opens files and folders with the same size", () => {
 test("not the owner: the form is read only, the note says why, Apply does nothing", async () => {
   const { log, cx, view, self } = await dialog({ probe: nul("f", "0644", "0", "0", "root", "wheel", "501") });
   assert.equal(self.perms.readOnly, "Not the owner, permissions cannot be changed");
-  click(view(), "filer-pro-perms-others-w", cx);
+  click(view(), "explorer-perms-others-w", cx);
   assert.equal(self.perms.mode, 0o644);
-  assert.equal(click(view(), "filer-pro-perms-apply", cx), false, "the button has no click handler");
+  assert.equal(click(view(), "explorer-perms-apply", cx), false, "the button has no click handler");
   assert.equal(execsOf(log, CHMOD_SCRIPT).length, 0);
 });
 
 test("a probe that fails shows its message and offers only Close", async () => {
   const { view, self, cx } = await dialog({ answer: () => undefined, probe: "garbage" });
   assert.equal(self.perms.phase, "error");
-  assert.deepEqual(byId(view(), "filer-pro-perms-cancel").kids, ["Close"]);
-  assert.equal(click(view(), "filer-pro-perms-apply", cx), false, "Apply is there (same layout) but inert");
+  assert.deepEqual(byId(view(), "explorer-perms-cancel").kids, ["Close"]);
+  assert.equal(click(view(), "explorer-perms-apply", cx), false, "Apply is there (same layout) but inert");
   assert.match(notesText(view), /permissions/i);
 });
 
 // Regression of #31 (no timer), in the same main.js harness: the rename and new-folder dialogs signal the tree also
 // when the operation failed (on a machine it may still have happened), and keep the dialog open with the error.
-test("rename and new folder dialogs: a failure still sends filer-pro.changed, the dialog stays open", async () => {
+test("rename and new folder dialogs: a failure still sends explorer.changed, the dialog stays open", async () => {
   for (const view of ["rename", "mkdir"]) {
     const log = host({ props: { overlay: "ov1", view, machine: "box", path: "/srv/a", root: "/srv" } });
     const cx = fakeCx();
-    const self = Object.create(FilerPro.prototype);
+    const self = Object.create(Explorer.prototype);
     self.fileOps = { rename: async () => ({ ok: false, error: "Machine not reachable" }), mkdir: async () => ({ ok: false, error: "Machine not reachable" }) };
     self.dialog = { busy: false, error: null };
     await self.submitName("b", cx);
     assert.equal(self.dialog.error, "Machine not reachable", view);
     assert.deepEqual(log.closed, [], view);
-    assert.ok(log.shared.some(([k, v]) => k === "filer-pro.changed" && !v.expand), view);
+    assert.ok(log.shared.some(([k, v]) => k === "explorer.changed" && !v.expand), view);
   }
 });
 
-test("Apply names the changed entry in filer-pro.changed: machine, absolute path, recursive (#41)", async () => {
+test("Apply names the changed entry in explorer.changed: machine, absolute path, recursive (#41)", async () => {
   const file = await dialog({ props: { machine: "box" }, answer: (cmd, args) => (args[1] === CHMOD_SCRIPT ? { code: 0, stdout: "0600\n", stderr: "" } : undefined) });
-  click(file.view(), "filer-pro-perms-group-r", file.cx);
-  click(file.view(), "filer-pro-perms-apply", file.cx);
+  click(file.view(), "explorer-perms-group-r", file.cx);
+  click(file.view(), "explorer-perms-apply", file.cx);
   await settle();
-  assert.deepEqual(file.log.shared.filter(([k]) => k === "filer-pro.changed").map(([, v]) => v.perms), [{ machine: "box", path: FILE, recursive: false }]);
+  assert.deepEqual(file.log.shared.filter(([k]) => k === "explorer.changed").map(([, v]) => v.perms), [{ machine: "box", path: FILE, recursive: false }]);
   const dir = await dialog({ probe: DIR_PROBE, props: { path: DIR, isDir: true }, answer: RECURSIVE_ANSWER(3) });
-  click(dir.view(), "filer-pro-perms-recursive", dir.cx);
+  click(dir.view(), "explorer-perms-recursive", dir.cx);
   await settle();
-  click(dir.view(), "filer-pro-perms-apply", dir.cx);
+  click(dir.view(), "explorer-perms-apply", dir.cx);
   await settle();
-  assert.deepEqual(dir.log.shared.filter(([k]) => k === "filer-pro.changed").map(([, v]) => v.perms), [{ machine: null, path: DIR, recursive: true }]);
+  assert.deepEqual(dir.log.shared.filter(([k]) => k === "explorer.changed").map(([, v]) => v.perms), [{ machine: null, path: DIR, recursive: true }]);
 });

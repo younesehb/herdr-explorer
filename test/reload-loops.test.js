@@ -1,4 +1,4 @@
-// The endless loops of mods/filer-pro/main.js (request folder watch, panel commands, button commands) after a reload.
+// The endless loops of mods/explorer/main.js (request folder watch, panel commands, button commands) after a reload.
 // Herdr ends a replaced build's async loop only at its next `cx` use (gpui-kit.d.ts, AsyncContext: "It throws once its
 // build of the script is reloaded or closed, so a replaced build's loop ends at its next `cx` use"). A loop that only
 // awaits nextCommand() or watchFolder() would keep running with the old code: these tests make the fake cx refuse
@@ -17,7 +17,7 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 
@@ -53,7 +53,7 @@ function fakeCx() {
   return { cx, state };
 }
 
-const panel = () => Object.assign(Object.create(FilerPro.prototype), { jobs: { recover: async () => {}, tick: async () => {}, clearFinished() {} }, cfg: null });
+const panel = () => Object.assign(Object.create(Explorer.prototype), { jobs: { recover: async () => {}, tick: async () => {}, clearFinished() {} }, cfg: null });
 const scans = (execs) => execs.filter((e) => e.startsWith("readdir ")).length;
 
 test("reload: the panel's command loop ends at the next command and does not act on it", async () => {
@@ -81,21 +81,21 @@ test("reload: the request folder watch ends at the next change and does not scan
   await settle();
   assert.equal(h.watches.calls, 1);
   const before = scans(h.execs);
-  h.watches.answer(["/app/filer-pro/requests/a.json"]);
+  h.watches.answer(["/app/explorer/requests/a.json"]);
   await settle();
   assert.equal(scans(h.execs), before + 1, "control: a live build scans on a change");
   assert.equal(h.watches.calls, 2);
   state.dead = true;
-  h.watches.answer(["/app/filer-pro/requests/b.json"]);
+  h.watches.answer(["/app/explorer/requests/b.json"]);
   await settle();
   assert.equal(scans(h.execs), before + 1, "the replaced build does not scan");
   assert.equal(h.watches.calls, 2, "and does not watch again");
 });
 
 test("reload: the button's command loop ends at the next command and does not reveal", async () => {
-  const h = host({ props: { button: true }, store: { "filer-pro.last_download": "/home/u/Downloads/a.txt" } });
+  const h = host({ props: { button: true }, store: { "explorer.last_download": "/home/u/Downloads/a.txt" } });
   const { cx, state } = fakeCx();
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   self.init({}, cx);
   await settle();
   assert.equal(h.commands.calls, 1);

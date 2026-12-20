@@ -4,15 +4,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { createJobs } from "../mods/filer-pro/lib/jobs.js";
+import { createJobs } from "../mods/explorer/lib/jobs.js";
 import { createFake } from "./fake/herdr.js";
 import { mkTmpSync } from "./tmp-helper.js";
-import { OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
-import { runTransfers, parseRequest } from "../mods/filer-pro/lib/requests.js";
+import { OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
+import { runTransfers, parseRequest } from "../mods/explorer/lib/requests.js";
 
 const root = path.resolve(import.meta.dirname, "..");
-const SCRIPT = path.join(root, "mods/filer-pro/bin/transfer.sh");
-const STATUS = "/Users/m/.config/herdr-app/filer-pro/jobs/id1.status";
+const SCRIPT = path.join(root, "mods/explorer/bin/transfer.sh");
+const STATUS = "/Users/m/.config/herdr-app/explorer/jobs/id1.status";
 const settle = () => new Promise((r) => setImmediate(r));
 const openChecks = (f) => f.execsOf("sh").filter((c) => c.args[1] === OPEN_CHECK_SCRIPT);
 
@@ -30,7 +30,7 @@ test("w: real transfer.sh status with a left old copy gives done + the warning t
   fs.chmodSync(path.join(dest, "locked"), 0o555);
   const old = path.join(d, "dst", `.folder.fs-old-${id}`);
   t.after(() => fs.existsSync(old) && fs.chmodSync(path.join(old, "locked"), 0o755));
-  const env = { ...process.env, FILER_PRO_SCP: path.join(root, "test/fake/scp"), FILER_PRO_SSH: path.join(root, "test/fake/ssh") };
+  const env = { ...process.env, HERDR_EXPLORER_SCP: path.join(root, "test/fake/scp"), HERDR_EXPLORER_SSH: path.join(root, "test/fake/ssh") };
   delete env.FAKE_SLEEP; delete env.FAKE_FAIL;
   const r = spawnSync("sh", [SCRIPT, "up", "replace", "box", src, dest, path.join(d, "dst", `.folder.fs-${id}.part`), st, path.join(d, "trash")], { env, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);

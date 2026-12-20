@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linkTarget, wantsHome } from "../mods/filer-pro/lib/linkclick.js";
+import { linkTarget, wantsHome } from "../mods/explorer/lib/linkclick.js";
 
 const local = { machine: null, cwd: "/Users/u/app" };
 const studio = { machine: "studio", cwd: "/Users/u/app" };

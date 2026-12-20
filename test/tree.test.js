@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pruneFolder, folderMissing, expandPath, visibleRows, ROW_H, LIST_SCRIPT, psListCommand, parseListing, psEntries, limitText } from "../mods/filer-pro/lib/tree.js";
+import { pruneFolder, folderMissing, expandPath, visibleRows, ROW_H, LIST_SCRIPT, psListCommand, parseListing, psEntries, limitText } from "../mods/explorer/lib/tree.js";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -81,7 +81,7 @@ test("ROW_H is the 28px row height of the tree", () => {
 });
 
 test("LIST_SCRIPT stops one entry past the per-folder limit given as $2", () => {
-  const d = mkTmpSync("filer-pro-list-");
+  const d = mkTmpSync("explorer-list-");
   try {
     for (let i = 0; i < 15; i++) fs.writeFileSync(path.join(d, `f${i}`), "");
     const count = (limit) => spawnSync("sh", ["-c", LIST_SCRIPT, "files", d, String(limit)], { encoding: "utf8" }).stdout.split("\0").filter(Boolean).length / 2;
@@ -106,7 +106,7 @@ test("limitText names the configured numbers, also without Intl (herdr's engine)
 
 // Issue #58: file sizes from one batched stat in the same sh -c as the listing.
 function sizeFixture() {
-  const d = mkTmpSync("filer-pro-sizes-");
+  const d = mkTmpSync("explorer-sizes-");
   fs.writeFileSync(path.join(d, "a b.txt"), "hello");
   fs.writeFileSync(path.join(d, "-lead"), "x".repeat(1500));
   fs.writeFileSync(path.join(d, "new\nline"), "12");
@@ -132,7 +132,7 @@ for (const shell of SHELLS) test(`LIST_SCRIPT with <sizes> 1 gives each file's s
 // GNU stat (-c%s) is what Linux machines have; tested where it is installed as gstat (Homebrew coreutils) or is the stat.
 const GSTAT = ["/opt/homebrew/bin/gstat", "/usr/local/bin/gstat"].find((p) => fs.existsSync(p));
 test("LIST_SCRIPT sizes with GNU stat", { skip: !GSTAT && process.platform !== "linux" && "no GNU stat here" }, () => {
-  const d = sizeFixture(), bin = mkTmpSync("filer-pro-gnu-");
+  const d = sizeFixture(), bin = mkTmpSync("explorer-gnu-");
   if (GSTAT) fs.symlinkSync(GSTAT, path.join(bin, "stat"));
   const r = spawnSync("sh", ["-c", LIST_SCRIPT, "files", d, "500", "0", "0", "0", "1"], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
   assert.equal(r.status, 0, r.stderr);
@@ -153,7 +153,7 @@ test("LIST_SCRIPT with sizes keeps the real path pair, the limit and the exit co
 });
 
 test("LIST_SCRIPT without <sizes> runs no stat and no xargs (show_sizes off costs nothing)", () => {
-  const d = sizeFixture(), bin = mkTmpSync("filer-pro-spy-"), log = path.join(bin, "log");
+  const d = sizeFixture(), bin = mkTmpSync("explorer-spy-"), log = path.join(bin, "log");
   for (const name of ["stat", "xargs"]) fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho ${name} >> '${log}'\n`, { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
   // `$5=1` prints the real path as `P\0<path>\0`: a folder name that ends in S must not look like the size marker, so one

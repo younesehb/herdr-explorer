@@ -17,7 +17,7 @@ const hooks = `const S = ${JSON.stringify(GPUI)};
 export async function resolve(s, c, next) { return s === "gpui-kit" || s === "gpui-base" ? { url: "stub:gpui", shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u === "stub:gpui" ? { format: "module", shortCircuit: true, source: S } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const { createGotoDialog, gotoView, gotoKey } = await import("../mods/filer-pro/ui/gotodialog.js");
+const { createGotoDialog, gotoView, gotoKey } = await import("../mods/explorer/ui/gotodialog.js");
 
 const item = (name, dir = false) => ({ name, lower: name.toLowerCase(), dir });
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
@@ -114,7 +114,7 @@ test("a cut index says how much was searched; Esc cancels; the view lists the ro
   const t = new Proxy({}, { get: (_o, k) => k });
   const root = gotoView(t, s, io, { onCancel() {} });
   const walk = function* (e) { if (!e || typeof e !== "object") return; yield e; for (const k of e.kids ?? []) yield* walk(k); };
-  const row = [...walk(root)].find((e) => e.calls?.some(([k, a]) => k === "id" && a[0] === "filer-pro-goto-row-0"));
+  const row = [...walk(root)].find((e) => e.calls?.some(([k, a]) => k === "id" && a[0] === "explorer-goto-row-0"));
   row.calls.find(([k]) => k === "on_click")[1][0]({}, cx);
   assert.deepEqual(log.go, ["a/readme.md"]);
 });

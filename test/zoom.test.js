@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ZOOM_STEPS, ZOOM_MIN, ZOOM_MAX, MAX_EDGE, RENDER_TIERS, SPREAD_GAP, VIEW_PAD, VIEW_PAD_Y, spreadPages, spreadStart, pageLabel, turnTargets, layout, zoomStep, presetOf, canZoom, renderSize, wheelZoom } from "../mods/filer-pro/preview/zoom.js";
-import { ACTIONS, PDF_CONTEXT, ZOOM_KEYS } from "../mods/filer-pro/lib/pdfkeys.js";
+import { ZOOM_STEPS, ZOOM_MIN, ZOOM_MAX, MAX_EDGE, RENDER_TIERS, SPREAD_GAP, VIEW_PAD, VIEW_PAD_Y, spreadPages, spreadStart, pageLabel, turnTargets, layout, zoomStep, presetOf, canZoom, renderSize, wheelZoom } from "../mods/explorer/preview/zoom.js";
+import { ACTIONS, PDF_CONTEXT, ZOOM_KEYS } from "../mods/explorer/lib/pdfkeys.js";
 
 test("constants and key table", () => {
   assert.deepEqual(ZOOM_STEPS, [50, 75, 100, 125, 150, 200, 300]);
   assert.deepEqual([ZOOM_MIN, ZOOM_MAX, MAX_EDGE, SPREAD_GAP, VIEW_PAD, VIEW_PAD_Y], [50, 300, 6144, 8, 16, 10]);
   assert.deepEqual(RENDER_TIERS, [3072, 4096, 6144]);
-  assert.deepEqual(ACTIONS, { in: "filer_pro_zoom_in", out: "filer_pro_zoom_out", page: "filer_pro_zoom_page" });
-  assert.equal(PDF_CONTEXT, "FilerProPdf");
+  assert.deepEqual(ACTIONS, { in: "explorer_zoom_in", out: "explorer_zoom_out", page: "explorer_zoom_page" });
+  assert.equal(PDF_CONTEXT, "ExplorerPdf");
   assert.equal(ZOOM_KEYS.length, 8);
   assert.ok(ZOOM_KEYS.every((b) => b.context === PDF_CONTEXT && Object.values(ACTIONS).includes(b.action)));
   assert.deepEqual(ZOOM_KEYS.map((b) => b.keystroke), ["cmd-+", "cmd-=", "cmd--", "cmd-0", "+", "=", "-", "0"]);

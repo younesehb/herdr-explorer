@@ -13,7 +13,7 @@
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 export HERDR_APP_HOME="$ROOT/tmp/shots-home"
-export HC_SESSION=filerpro-shots
+export HC_SESSION=explorer-shots
 # The pane header shows this folder: ~/acme-app keeps the checkout path out of the images.
 DEMO="${DEMO_DIR:-$HOME/acme-app}"
 APP="${HERDR_APP:-/Applications/Herdr.app/Contents/MacOS/Herdr}"
@@ -39,9 +39,9 @@ prepare() {
   rm -rf "$ROOT/tmp/shots-edge"
   (cd "$DEMO" && zip -qr assets/release.zip docs/setup.md src/index.ts)
   echo "$DEMO" > "$HERDR_APP_HOME/created-demo" # clean deletes the demo folder only when this run created it
-  cp -R "$ROOT/mods/filer-pro" "$HERDR_APP_HOME/mods/filer-pro"
+  cp -R "$ROOT/mods/explorer" "$HERDR_APP_HOME/mods/explorer"
   # DEMO_HOOK=1 patches only this copy so menus, hover, Settings and the fullscreen view can be set without mouse input.
-  [ "${DEMO_HOOK:-0}" != 1 ] || node "$ROOT/scripts/screenshots/demo-hook.mjs" "$HERDR_APP_HOME/mods/filer-pro"
+  [ "${DEMO_HOOK:-0}" != 1 ] || node "$ROOT/scripts/screenshots/demo-hook.mjs" "$HERDR_APP_HOME/mods/explorer"
   # The default layout of your Herdr with the panel as the first child of panel-body, shown from the start.
   node -e '
     const fs = require("fs"), home = process.env.HERDR_APP_HOME;
@@ -50,8 +50,8 @@ prepare() {
     const panel = find(src, "panel"), body = find(src, "panel-body");
     delete panel.hidden;
     panel.size.px = Number(process.env.PANEL_PX || 446);
-    body.active = "filer-pro";
-    body.children.unshift({ id: "filer-pro", type: "block", content: { mod: "filer-pro" } });
+    body.active = "explorer";
+    body.children.unshift({ id: "explorer", type: "block", content: { mod: "explorer" } });
     fs.writeFileSync(home + "/layouts/demo.json", JSON.stringify(src, null, 2));
     // A new instance opens the welcome screen (shared "frame.welcomed" unset) and the what-is-new window (update-notes.json
     // last_run older than the app): pre-seed both as done so no popup needs a click.

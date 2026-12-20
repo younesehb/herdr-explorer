@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { progressOf, barFill } from "../mods/filer-pro/lib/progress.js";
+import { progressOf, barFill } from "../mods/explorer/lib/progress.js";
 
 test("first sample", () => {
   const p = progressOf(null, 0, 1000, 5000);

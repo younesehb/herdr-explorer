@@ -32,7 +32,7 @@ const STUBS = {
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 // The host: one space whose folder is `where.folder`; theme tokens come back as their own names.
 const where = { folder: "/data/project" };
@@ -45,7 +45,7 @@ globalThis.__impl = {
 const cx = { notify() {}, spawn() {}, sleep: async () => {} };
 
 test("the tree fields of the view live on trees.follow", () => {
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { root: "/data", folders: new Set(["a"]), selecting: true });
   assert.equal(self.trees.follow.root, "/data");
   assert.deepEqual([...self.trees.follow.folders], ["a"]);
@@ -54,7 +54,7 @@ test("the tree fields of the view live on trees.follow", () => {
 });
 
 test("refresh stores the upper context on trees.follow", () => {
-  const self = Object.create(FilerPro.prototype);
+  const self = Object.create(Explorer.prototype);
   Object.assign(self, { context: null, saved: new Map(), reload: { signal: () => false, take: () => false }, jobs: {}, perf: null });
   self.refresh(cx);
   assert.equal(self.trees.follow.context, self.context);

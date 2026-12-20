@@ -1,7 +1,7 @@
-// Issue #98: which tree rows are selected (mods/filer-pro/lib/selection.js).
+// Issue #98: which tree rows are selected (mods/explorer/lib/selection.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toggle, range, applyClick, clearSelection, collapse, prune } from "../mods/filer-pro/lib/selection.js";
+import { toggle, range, applyClick, clearSelection, collapse, prune } from "../mods/explorer/lib/selection.js";
 
 const S = (...a) => new Set(a);
 const sorted = (s) => [...s].sort();

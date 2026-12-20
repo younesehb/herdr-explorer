@@ -2,7 +2,7 @@
 // read only cases, when Apply is possible and the notes shown live under the fields.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPermsState, loaded, failed, toggleBit, toggleSpecial, setText, setRecursive, canApply, notes, counted, needsCount, readOnlyReason } from "../mods/filer-pro/lib/permsstate.js";
+import { createPermsState, loaded, failed, toggleBit, toggleSpecial, setText, setRecursive, canApply, notes, counted, needsCount, readOnlyReason } from "../mods/explorer/lib/permsstate.js";
 
 const probe = (over = {}) => ({ type: "f", mode: 0o644, uid: "501", gid: "20", user: "alice", group: "staff", me: "501", isDir: false, isLink: false, owned: true, ...over });
 const ready = (over = {}, spec = {}) => loaded(createPermsState({ name: "a.txt", isDir: false, ...spec }), probe(over));

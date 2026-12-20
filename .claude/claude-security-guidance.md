@@ -1,6 +1,6 @@
-# Security review scope for Filer Pro
+# Security review scope for Herdr Explorer
 
-Filer Pro is a herdr mod that runs as the logged-in user on that user's own computer and talks to the user's own SSH machines. Review findings against this threat model and do not report what it puts out of scope.
+Herdr Explorer is a herdr mod that runs as the logged-in user on that user's own computer and talks to the user's own SSH machines. Review findings against this threat model and do not report what it puts out of scope.
 
 ## Threat model
 

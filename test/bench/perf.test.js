@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { splitMermaid, flattenSvg } from "../../mods/filer-pro/preview/mermaid.js";
-import { stripMarkdownImages, stripHtmlResources } from "../../mods/filer-pro/preview/strip.js";
-import { renderMermaidSVG } from "../../mods/filer-pro/preview/mermaid.bundle.js";
-import { LINKS_SCRIPT, parseLinks } from "../../mods/filer-pro/lib/links.js";
+import { splitMermaid, flattenSvg } from "../../mods/explorer/preview/mermaid.js";
+import { stripMarkdownImages, stripHtmlResources } from "../../mods/explorer/preview/strip.js";
+import { renderMermaidSVG } from "../../mods/explorer/preview/mermaid.bundle.js";
+import { LINKS_SCRIPT, parseLinks } from "../../mods/explorer/lib/links.js";
 import { perfFixture } from "../../scripts/make-perf-fixture.mjs";
 import { mkTmp } from "../tmp-helper.js";
 
@@ -50,7 +50,7 @@ test("render-mermaid.mjs end to end, 30 nodes < 2000 ms", async (ctx) => {
   const dir = await mkTmp("bench-");
   await fs.writeFile(`${dir}/a.mmd`, chain(30));
   const t0 = performance.now();
-  const r = spawnSync(process.execPath, [path.join(REPO, "mods/filer-pro/bin/render-mermaid.mjs"), `${dir}/a.mmd`, `${dir}/a`, "{}"], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, [path.join(REPO, "mods/explorer/bin/render-mermaid.mjs"), `${dir}/a.mmd`, `${dir}/a`, "{}"], { encoding: "utf8" });
   const ms = performance.now() - t0;
   ctx.diagnostic(`render-mermaid end to end ${ms.toFixed(0)} ms`);
   assert.equal(r.status, 0, r.stderr);

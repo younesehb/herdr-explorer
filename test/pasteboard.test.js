@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
-import { writeClipboard } from "../mods/filer-pro/lib/pasteboard.js";
-import { platform } from "../mods/filer-pro/lib/platform.js";
+import { writeClipboard } from "../mods/explorer/lib/pasteboard.js";
+import { platform } from "../mods/explorer/lib/platform.js";
 import { mkTmp } from "./tmp-helper.js";
 
 const TEXT = `-n "a" $(x) 'b' %s\nline2\n`;

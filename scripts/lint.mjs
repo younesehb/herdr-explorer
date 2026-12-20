@@ -14,10 +14,10 @@ function jsFiles(dir) {
 }
 
 const checks = [
-  ...[...jsFiles(path.join(root, "mods/filer-pro")), ...jsFiles(path.join(root, "test")), ...jsFiles(path.join(root, "scripts"))].map((f) => ["node", ["--check", f], f]),
+  ...[...jsFiles(path.join(root, "mods/explorer")), ...jsFiles(path.join(root, "test")), ...jsFiles(path.join(root, "scripts"))].map((f) => ["node", ["--check", f], f]),
 ];
 // every shell script in bin (transfer.sh, extract.sh)
-const binDir = path.join(root, "mods/filer-pro/bin");
+const binDir = path.join(root, "mods/explorer/bin");
 for (const f of fs.existsSync(binDir) ? fs.readdirSync(binDir).sort() : []) {
   if (f.endsWith(".sh")) checks.push(["sh", ["-n", path.join(binDir, f)], path.join(binDir, f)]);
 }
@@ -39,7 +39,7 @@ for (const [cmd, args, file] of checks) {
 
 // herdr runs the mod on QuickJS-ng without Intl: toLocaleString gives plain digits there. Use group() from
 // lib/numbers.js. jsFiles already leaves out the vendored mermaid.bundle.js.
-const modFiles = jsFiles(path.join(root, "mods/filer-pro"));
+const modFiles = jsFiles(path.join(root, "mods/explorer"));
 for (const file of modFiles) {
   const hits = fs.readFileSync(file, "utf8").split("\n").flatMap((line, i) => (/\btoLocaleString\b/.test(line) ? [i + 1] : []));
   if (hits.length) {

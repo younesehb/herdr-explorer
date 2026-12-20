@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dropTarget, dropRequest } from "../mods/filer-pro/lib/droptarget.js";
+import { dropTarget, dropRequest } from "../mods/explorer/lib/droptarget.js";
 
 test("dropTarget: container, folder row, file row", () => {
   assert.equal(dropTarget("/r", null, false), "/r");
@@ -26,7 +26,7 @@ test("dropRequest: nothing to do without root or paths", () => {
 });
 
 test("uploadRequest: the drop request for the folder the menu names", async () => {
-  const { uploadRequest } = await import("../mods/filer-pro/lib/droptarget.js");
+  const { uploadRequest } = await import("../mods/explorer/lib/droptarget.js");
   const paths = ["/Users/m/a.txt"];
   assert.deepEqual(uploadRequest({ on: "box", folder: "/srv/in", paths }), dropRequest({ on: "box", root: "/srv", rowPath: "in", rowIsDir: true, paths }));
   assert.deepEqual(uploadRequest({ on: null, folder: "/r", paths }), { action: "copy", paths, folder: "/r" });

@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { LIST_SCRIPT } from "../mods/filer-pro/lib/tree.js";
-import { SIZE_SCRIPT, requestSize, sizeKey } from "../mods/filer-pro/lib/sizes.js";
-import { numbers } from "../mods/filer-pro/lib/settings.js";
-import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/filer-pro/lib/open.js";
+import { LIST_SCRIPT } from "../mods/explorer/lib/tree.js";
+import { SIZE_SCRIPT, requestSize, sizeKey } from "../mods/explorer/lib/sizes.js";
+import { numbers } from "../mods/explorer/lib/settings.js";
+import { OPEN_BUNDLE_SCRIPT, OPEN_CHECK_SCRIPT } from "../mods/explorer/lib/open.js";
 
 globalThis.__make = (kind) => {
   const node = { kind, calls: [], kids: [] };
@@ -36,13 +36,13 @@ export class Editor { static new() { return globalThis.__make("editor"); } } exp
 const hooks = `export async function resolve(s, c, next) { return s in ${JSON.stringify(STUBS)} ? { url: "stub:" + s, shortCircuit: true } : next(s, c); }
 export async function load(u, c, next) { return u.startsWith("stub:") ? { format: "module", shortCircuit: true, source: ${JSON.stringify(STUBS)}[u.slice(5)] } : next(u, c); }`;
 register("data:text/javascript," + encodeURIComponent(hooks));
-const FilerPro = (await import("../mods/filer-pro/main.js")).default;
+const Explorer = (await import("../mods/explorer/main.js")).default;
 
 
 const never = () => new Promise(() => {});
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
 const DEFAULTS = { ...numbers(null), node_path: "", svg_check: true, double_click_files: false, double_click_apps: true, double_click_folders: true, show_sizes: true };
-const UP = "/home/u/project", LOW = "/Users/example/Downloads", INBOX = "/Users/example/Inbox", KEY = "filer-pro.localtree";
+const UP = "/home/u/project", LOW = "/Users/example/Downloads", INBOX = "/Users/example/Inbox", KEY = "explorer.localtree";
 const list = (...names) => names.flatMap((n) => (n.endsWith("/") ? ["d", n.slice(0, -1)] : ["f", n])).join("\0") + "\0";
 
 // A fake host: the focused space is on machine `box` at UP (or local); listings per path, every exec and watch logged.
@@ -77,7 +77,7 @@ function fakeCx() {
   return cx;
 }
 function panel(cfg = {}) {
-  return Object.assign(Object.create(FilerPro.prototype), { cfg: { ...DEFAULTS, download_folder: LOW, local_tree_folder: LOW, ...cfg }, saved: new Map(), reload: { signal: () => false, take: () => false, mark() {} }, jobs: {}, perf: null });
+  return Object.assign(Object.create(Explorer.prototype), { cfg: { ...DEFAULTS, download_folder: LOW, local_tree_folder: LOW, ...cfg }, saved: new Map(), reload: { signal: () => false, take: () => false, mark() {} }, jobs: {}, perf: null });
 }
 const listsOf = (log, path) => log.execs.filter((e) => e.cmd === "sh" && e.args[1] === LIST_SCRIPT && e.args[3] === path);
 
@@ -218,10 +218,10 @@ test("#101 Paste from the lower tree's menu goes to this computer", async () => 
   assert.equal(log.overlays.at(-1).props.tree, "follow");
   assert.equal(log.overlays.at(-1).props.machine, "box");
   // the menu copy: Paste asks for this computer
-  store["filer-pro.clipboard"] = { machine: "box", items: [{ path: "/home/u/project/a.txt", isDir: false }], at: 1 };
+  store["explorer.clipboard"] = { machine: "box", items: [{ path: "/home/u/project/a.txt", isDir: false }], at: 1 };
   host({ props: { overlay: "m1", view: "menu", tree: "pinned", root: LOW, path: `${LOW}/sub`, isDir: true, folder: `${LOW}/sub` }, store });
-  const menu = Object.create(FilerPro.prototype), mcx = fakeCx();
-  const paste = byId(menu.overlayView(mcx), "filer-pro-menu-paste");
+  const menu = Object.create(Explorer.prototype), mcx = fakeCx();
+  const paste = byId(menu.overlayView(mcx), "explorer-menu-paste");
   assert.ok(paste, "the menu has Paste");
   const reqs = [];
   menu.request = (r) => reqs.push(r);
@@ -327,13 +327,13 @@ test("#112 Refresh in the header reloads every shown tree and drops their sizes"
   const cx = fakeCx(), self = panel();
   self.refresh(cx);
   const tree = await show(self, cx);
-  store["filer-pro.sizes"] = { [sizeKey(null, `${LOW}/x`)]: { state: "done", bytes: 5, at: Date.now() }, [sizeKey("box", `${UP}/y`)]: { state: "done", bytes: 6, at: Date.now() } };
+  store["explorer.sizes"] = { [sizeKey(null, `${LOW}/x`)]: { state: "done", bytes: 5, at: Date.now() }, [sizeKey("box", `${UP}/y`)]: { state: "done", bytes: 6, at: Date.now() } };
   const upBefore = listsOf(log, UP).length, lowBefore = listsOf(log, LOW).length;
   handler(byId(tree, "files-refresh"), "on_click")({}, cx);
   await settle();
   assert.ok(listsOf(log, LOW).length > lowBefore);
   assert.ok(log.execs.filter((e) => e.args?.[3] === UP).length > 0 && listsOf(log, UP).length >= upBefore);
-  assert.equal(Object.keys(store["filer-pro.sizes"]).length, 0);
+  assert.equal(Object.keys(store["explorer.sizes"]).length, 0);
 });
 
 test("#112 Folder actions opens the folder menu of its own tree, the same as the free-area menu", async () => {
@@ -390,9 +390,9 @@ test("#101 Show as Root from the lower tree's menu moves only the lower tree, al
     const upperRoot = self.trees.follow.root;
     // the menu copy
     host({ machine: null, folder: LOW, store, props: { overlay: "m1", view: "menu", tree: which, root: LOW, path: `${LOW}/sub`, isDir: true, folder: `${LOW}/sub` } });
-    const menu = Object.create(FilerPro.prototype), mcx = fakeCx();
-    handler(byId(menu.overlayView(mcx), "filer-pro-menu-show-as-root"), "on_click")({}, mcx);
-    assert.equal(store["filer-pro.goto"].tree, which);
+    const menu = Object.create(Explorer.prototype), mcx = fakeCx();
+    handler(byId(menu.overlayView(mcx), "explorer-menu-show-as-root"), "on_click")({}, mcx);
+    assert.equal(store["explorer.goto"].tree, which);
     host({ machine: null, folder: LOW, terminal: true, store, listings: { [LOW]: list("sub/"), [`${LOW}/sub`]: list("c.txt") } });
     self.render(cx);
     await settle();
@@ -413,7 +413,7 @@ test("#101 Calculate Size in the lower tree: claimed once, shown in both trees w
   const cx = fakeCx(), self = panel();
   self.refresh(cx);
   await show(self, cx);
-  store["filer-pro.sizes"] = requestSize(store["filer-pro.sizes"], null, `${LOW}/sub`, "id1", Date.now());
+  store["explorer.sizes"] = requestSize(store["explorer.sizes"], null, `${LOW}/sub`, "id1", Date.now());
   self.pollSizes(cx);
   await settle();
   assert.equal(log.execs.filter((e) => e.args?.[1] === SIZE_SCRIPT).length, 1);

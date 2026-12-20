@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   RELEASES_API, UPDATE_INTERVAL_MS, parseVersion, compareVersions, localVersion, releaseUrl, checkDue, fetchLatest, fetchRelease, updateCheck, updateHint, createUpdateGate, ATTEMPT_MS,
   gearState, GOLD, gold, GITHUB_URL, UPDATE_PROMPT,
-} from "../mods/filer-pro/lib/update.js";
+} from "../mods/explorer/lib/update.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const never = () => new Promise(() => {});
@@ -44,8 +44,8 @@ test("localVersion reads the version from mod.json text", () => {
 });
 
 test("releaseUrl builds the release page of the tag in this repo", () => {
-  assert.equal(releaseUrl("v1.1.0"), "https://github.com/younesehb/herdr-filerpro/releases/tag/v1.1.0");
-  assert.equal(releaseUrl("v1.1.0/../x?y"), "https://github.com/younesehb/herdr-filerpro/releases/tag/v1.1.0%2F..%2Fx%3Fy");
+  assert.equal(releaseUrl("v1.1.0"), "https://github.com/younesehb/herdr-explorer/releases/tag/v1.1.0");
+  assert.equal(releaseUrl("v1.1.0/../x?y"), "https://github.com/younesehb/herdr-explorer/releases/tag/v1.1.0%2F..%2Fx%3Fy");
 });
 
 test("checkDue: once per 24 h, again at once after a mod update or a clock moved back", () => {
@@ -72,7 +72,7 @@ test("fetchLatest asks the GitHub API with Accept and User-Agent and returns the
   assert.equal(await fetchLatest(f.fn, never), "v1.2.0");
   assert.equal(f.calls.length, 1);
   assert.equal(f.calls[0].url, RELEASES_API);
-  assert.equal(RELEASES_API, "https://api.github.com/repos/younesehb/herdr-filerpro/releases/latest");
+  assert.equal(RELEASES_API, "https://api.github.com/repos/younesehb/herdr-explorer/releases/latest");
   assert.equal(f.calls[0].opts.headers.Accept, "application/vnd.github+json");
   assert.ok(f.calls[0].opts.headers["User-Agent"]);
 });
@@ -149,7 +149,7 @@ test("updateCheck: a failed check is stored too, so there is no retry before the
 });
 
 test("updateHint shows only a release newer than the installed version, with a link built from the tag", () => {
-  const url = "https://github.com/younesehb/herdr-filerpro/releases/tag/v1.1.0";
+  const url = "https://github.com/younesehb/herdr-explorer/releases/tag/v1.1.0";
   assert.deepEqual(updateHint({ at: 1, latest: "v1.1.0" }, "1.0.0"), { version: "1.1.0", url });
   assert.deepEqual(updateHint({ at: 1, latest: "v1.1.0", url: "javascript:alert(1)" }, "1.0.0"), { version: "1.1.0", url }, "a stored url is never used");
   assert.equal(updateHint({ at: 1, local: "1.0.0", latest: "v1.1.0" }, "1.1.0"), null, "the mod was updated since the check");
@@ -181,7 +181,7 @@ test("createUpdateGate: only the lease holder, one pass at a time, again after a
 
 test("gearState: gold with the version as tooltip only while a newer release is out and the check is on", () => {
   const newer = { at: 1, local: "1.0.0", latest: "v1.1.0" };
-  assert.deepEqual(gearState(newer, "1.0.0"), { update: true, tip: "1.1.0 available", url: "https://github.com/younesehb/herdr-filerpro/releases/tag/v1.1.0" });
+  assert.deepEqual(gearState(newer, "1.0.0"), { update: true, tip: "1.1.0 available", url: "https://github.com/younesehb/herdr-explorer/releases/tag/v1.1.0" });
   assert.deepEqual(gearState(newer, "1.0.0", false), { update: false, tip: "Settings", url: null }, "update_check off");
   assert.deepEqual(gearState(newer, "1.1.0"), { update: false, tip: "Settings", url: null }, "already installed");
   assert.deepEqual(gearState(null, "1.0.0"), { update: false, tip: "Settings", url: null }, "never checked");
@@ -190,6 +190,6 @@ test("gearState: gold with the version as tooltip only while a newer release is 
 test("the gold and the update prompt", () => {
   assert.equal(GOLD, "#f0c85a");
   assert.equal(gold("1a"), "#f0c85a1a");
-  assert.equal(GITHUB_URL, "https://github.com/younesehb/herdr-filerpro");
-  assert.equal(UPDATE_PROMPT, "Update this mod: https://github.com/younesehb/herdr-filerpro/tree/main");
+  assert.equal(GITHUB_URL, "https://github.com/younesehb/herdr-explorer");
+  assert.equal(UPDATE_PROMPT, "Update this mod: https://github.com/younesehb/herdr-explorer/tree/main");
 });

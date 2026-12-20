@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { mkTmpSync } from "./tmp-helper.js";
-import { GIT_PLACE_ARGS, gitPlace, gitWatchDirs, gitWatchHit } from "../mods/filer-pro/lib/gitmarks.js";
+import { GIT_PLACE_ARGS, gitPlace, gitWatchDirs, gitWatchHit } from "../mods/explorer/lib/gitmarks.js";
 
 const git = (cwd, ...args) => { const r = spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
 
