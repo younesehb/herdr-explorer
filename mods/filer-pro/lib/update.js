@@ -1,6 +1,6 @@
 // Update check: at most one request per day to the latest GitHub release, a hint in the panel when it is newer.
 // Pure logic; the host's fetch and timer come in as functions. Every failure is silent and counts as a check.
-const REPO = "Srv-02/herdr-filerpro";
+const REPO = "younesehb/herdr-filerpro";
 export const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 export const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const FETCH_TIMEOUT_MS = 30000;

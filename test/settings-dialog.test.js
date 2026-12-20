@@ -243,7 +243,7 @@ test("view: the footer links open GitHub and Buy me a coffee", async () => {
   const opened = [], c = { open_url: (u) => opened.push(u) };
   for (const id of ["filer-pro-settings-github", "filer-pro-settings-coffee", "filer-pro-settings-editors-doc"]) called(byId(view(s), id), "on_click")[0][0]({}, c);
   assert.deepEqual(opened, [GITHUB_URL, COFFEE_URL, `${GITHUB_URL}/blob/main/docs/GUIDE.md#editors`]);
-  assert.equal(GITHUB_URL, "https://github.com/Srv-02/herdr-filerpro");
+  assert.equal(GITHUB_URL, "https://github.com/younesehb/herdr-filerpro");
   assert.equal(COFFEE_URL, "https://www.buymeacoffee.com/michaelmayer");
 });
 
@@ -255,7 +255,7 @@ test("view: the update row in its four states", async () => {
   const newer = at({ at: 1, local: "1.0.0", latest: "v1.1.0" });
   assert.ok(newer.includes("Filer Pro 1.1.0 is available") && newer.includes("Release notes"), "the gold box");
   assert.ok(newer.includes("You have 1.0.0. To update, ask your agent in Herdr:"));
-  assert.ok(newer.includes("Update this mod: https://github.com/Srv-02/herdr-filerpro/tree/main") && newer.includes("Copy"));
+  assert.ok(newer.includes("Update this mod: https://github.com/younesehb/herdr-filerpro/tree/main") && newer.includes("Copy"));
   assert.ok(newer.includes("Check now") && newer.includes("#filer-pro-settings-version"), "the version row stays below the box");
   assert.ok(newer.indexOf("#filer-pro-settings-update") < newer.indexOf("#filer-pro-settings-version"), "box above the version row");
   s.check = { phase: "checking" };
@@ -507,6 +507,6 @@ test("view: Release notes opens the release page, Copy hands the prompt to onCop
   const v = settingsView(t, s, { ...noop, onCopy: (text) => copied.push(text) }, { at: 1, local: "1.0.0", latest: "v1.1.0" });
   called(byId(v, "filer-pro-settings-notes"), "on_click")[0][0]({}, c);
   called(byId(v, "filer-pro-settings-copy-prompt"), "on_click")[0][0]({}, c);
-  assert.deepEqual(opened, ["https://github.com/Srv-02/herdr-filerpro/releases/tag/v1.1.0"]);
-  assert.deepEqual(copied, ["Update this mod: https://github.com/Srv-02/herdr-filerpro/tree/main"]);
+  assert.deepEqual(opened, ["https://github.com/younesehb/herdr-filerpro/releases/tag/v1.1.0"]);
+  assert.deepEqual(copied, ["Update this mod: https://github.com/younesehb/herdr-filerpro/tree/main"]);
 });

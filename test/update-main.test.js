@@ -51,7 +51,7 @@ test("main.js updatePass: a due check asks GitHub once and stores the result", a
   const { cx } = fakeCx();
   await panel().updatePass(cx, h.fetch);
   assert.equal(h.calls.length, 1);
-  assert.equal(h.calls[0].url, "https://api.github.com/repos/Srv-02/herdr-filerpro/releases/latest");
+  assert.equal(h.calls[0].url, "https://api.github.com/repos/younesehb/herdr-filerpro/releases/latest");
   assert.equal(h.store["filer-pro.update"].latest, "v1.1.0");
   assert.equal(h.store["filer-pro.update"].local, "1.0.0");
 });
