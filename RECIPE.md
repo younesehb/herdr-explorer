@@ -2,7 +2,6 @@
 
 A file panel in the right panel column, opened from a `Herdr Explorer` pill at the right end of the tab bar. It shows the working folder of the focused terminal as a tree, on this Mac or on the SSH machine the terminal runs on; a second tree on this computer can sit below it (Copy in one, Paste in the other). A right click on a row opens a menu to open, download, copy, cut, paste, rename, delete or create folders; Cmd+click downloads and reveals (with `multi_select` on, Option+Cmd+click does, and Cmd+click and Shift+click select rows; **Select Files** in the menu shows a checkbox column); files dropped from the Finder are uploaded; rows are drag sources for terminals only (`drag_paths`; a drop onto the Finder or the other tree cancels, transfers between the trees are `Upload to <machine>` / `Download to This Mac`). Transfers show as rows with a progress bar below the tree. Clicking a file (or double clicking it, setting `double_click_files`) opens it in the panel as source, as a Markdown or HTML preview with Mermaid diagrams, as an image or as PDF pages, with a fullscreen dialog.
 
-![Herdr Explorer](preview.png)
 
 ## What you see
 
