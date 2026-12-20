@@ -301,7 +301,7 @@ test("settings dialog in main.js: Copy puts the update prompt on the clipboard a
   const c = { ...cx, write_to_clipboard: (x) => clip.push(x) };
   click(byId(self.overlayView(cx), "filer-pro-settings-copy-prompt"), c);
   await settle();
-  assert.deepEqual(clip, ["Update this mod: https://github.com/Srv-02/herdr-filerpro/tree/main"]);
+  assert.deepEqual(clip, ["Update this mod: https://github.com/younesehb/herdr-filerpro/tree/main"]);
   assert.equal(h.log.notes.at(-1).title, "Copied");
 });
 
