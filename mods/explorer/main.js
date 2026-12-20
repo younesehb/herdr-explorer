@@ -49,6 +49,7 @@ import { renameSpec, newFolderSpec } from "./lib/namespecs.js";
 import { createGotoDialog, gotoView } from "./ui/gotodialog.js";
 import { favoritesView, favoritesHeight } from "./ui/favorites.js";
 import { isFavorite, toggleFavorite, favoritesOn, favoriteGoto } from "./lib/favorites.js";
+import { windowFor, STEP } from "./lib/linkwindow.js";
 import { GOTO_LIST_SCRIPT, GOTO_INDEX_SCRIPT, parseEntries, LIST_BYTES, INDEX_BYTES, INDEX_MS } from "./lib/pathsearch.js";
 import { transfersBar } from "./ui/bar.js";
 import { checkBox } from "./ui/checkbox.js";
@@ -2309,6 +2310,11 @@ export default class Explorer extends View {
     if (this.doc?.diagrams && this.previewer && this.colorKey !== this.previewer.colorKey(t)) this.renderDiagrams(cx);
     const close = () => { try { closeOverlay(p.overlay); } catch {} };
     const stop = (_e, cx) => cx.stop_propagation(); // a press on a button never starts a drag of the image window
+    // The image window fits the image once it is loaded (once: the refitted copy has p.fitted).
+    if (p.link && !p.fitted && !this.refitted && this.doc?.kind === "image") { this.refitted = true; cx.spawn(async () => this.resizeLink(1)); }
+    const sizeButton = (id, label, tip, factor) => div().id(id).w(22).h(22).flex_none().flex().items_center().justify_center().rounded(6).border_1().border_color(t.border)
+      .text_size(12).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip(tip).accessibility_label(tip)
+      .on_mouse_down("left", stop).on_click(() => this.resizeLink((p.scale ?? 1) * factor)).child(label);
     return v_flex().id("files-full").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
       .when(Boolean(this.winFocus), (el) => el.track_focus(this.winFocus))
       .on_key_down((e, cx) => this.fileKey(e, cx, close))
@@ -2316,6 +2322,7 @@ export default class Explorer extends View {
         .child(this.fileTitle(t, dark, false))
         .children(this.previewTools(t))
         .children(this.editTools(t))
+        .when(Boolean(p.link && this.doc?.kind === "image"), (el) => el.child(sizeButton("files-full-smaller", "−", "Smaller", 1 / STEP)).child(sizeButton("files-full-bigger", "+", "Bigger", STEP)))
         .when(Boolean(p.link), (el) => el.child(div().id("files-full-reveal").h(22).px(7).flex_none().flex().items_center().rounded(6).border_1().border_color(t.border)
           .text_size(11).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip("Show the file in the Herdr Explorer panel")
           .on_mouse_down("left", stop).on_click(() => this.revealLink(close)).child("Show in Explorer")))
@@ -2323,6 +2330,15 @@ export default class Explorer extends View {
           .text_size(11).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip("Close").accessibility_label("Close")
           .on_click((_e, cx) => this.requestLeave(close, cx)).child("Esc")))
       .child(this.viewer(t));
+  }
+
+  // The image window again under its key, in its place, sized for the image at `scale` (lib/linkwindow.js); the new copy
+  // reads the image from the cache.
+  resizeLink(scale) {
+    const p = props(), size = windowFor(this.doc?.width, this.doc?.height, scale);
+    if (!size) return;
+    const { overlay: _o, ...keep } = p;
+    openOverlay({ mod: "explorer", kind: "window", key: "explorer-image", ...size, props: { ...keep, fitted: true, scale } });
   }
 
   // "Show in Explorer" in the image window of a link: the panel shows the file as a Cmd-click on a PDF would (pollLink).
