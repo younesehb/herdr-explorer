@@ -22,7 +22,7 @@ import { applyClick, clearSelection, collapse, prune } from "./lib/selection.js"
 import { isBinaryName, nulReason, BINARY_MESSAGE } from "./lib/binary.js";
 import { readFileGuarded } from "./lib/readfile.js";
 import { icon, BASE } from "./lib/icons.js";
-import { withPanel, withoutLegacy, panelShown } from "./lib/panels.js";
+import { withPanel, withoutLegacy, panelShown, revealCommands } from "./lib/panels.js";
 import { dropRequest, dropTarget, uploadRequest } from "./lib/droptarget.js";
 import { dragSpec, dropPlan, pressMemory } from "./lib/dragsource.js";
 import { createFileOps, successToast, deleteErrorToast, validateName } from "./lib/fileops.js";
@@ -168,6 +168,8 @@ export default class Explorer extends View {
         this.fileTree = this.trees.follow;
         this.show(props().path, cx, { mode: props().mode, page: props().page, pages: props().pages, force: props().force });
         this.startFullscreen(cx);
+        // The image window of a Cmd-clicked link (link.js): a window takes no keyboard on its own, Esc needs it.
+        if (props().link) { this.winFocus = cx.focus_handle(); cx.timer.after(50, () => this.winFocus?.focus()); }
       }
       return;
     }
@@ -2284,16 +2286,30 @@ export default class Explorer extends View {
     const p = props(), dark = Boolean(settings().dark);
     if (this.doc?.diagrams && this.previewer && this.colorKey !== this.previewer.colorKey(t)) this.renderDiagrams(cx);
     const close = () => { try { closeOverlay(p.overlay); } catch {} };
+    const stop = (_e, cx) => cx.stop_propagation(); // a press on a button never starts a drag of the image window
     return v_flex().id("files-full").size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)
+      .when(Boolean(this.winFocus), (el) => el.track_focus(this.winFocus))
       .on_key_down((e, cx) => this.fileKey(e, cx, close))
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(this.fileTitle(t, dark, false))
         .children(this.previewTools(t))
         .children(this.editTools(t))
-        .child(div().id("files-full-close").h(22).px(7).flex_none().flex().items_center().rounded(6).border_1().border_color(t.border)
+        .when(Boolean(p.link), (el) => el.child(div().id("files-full-reveal").h(22).px(7).flex_none().flex().items_center().rounded(6).border_1().border_color(t.border)
+          .text_size(11).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip("Show the file in the Herdr Explorer panel")
+          .on_mouse_down("left", stop).on_click(() => this.revealLink(close)).child("Show in Explorer")))
+        .child(div().id("files-full-close").on_mouse_down("left", stop).h(22).px(7).flex_none().flex().items_center().rounded(6).border_1().border_color(t.border)
           .text_size(11).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover)).tooltip("Close").accessibility_label("Close")
           .on_click((_e, cx) => this.requestLeave(close, cx)).child("Esc")))
       .child(this.viewer(t));
+  }
+
+  // "Show in Explorer" in the image window of a link: the panel shows the file as a Cmd-click on a PDF would (pollLink).
+  revealLink(close) {
+    const p = props(), reveal = revealCommands(layout(), "explorer");
+    if (!reveal) { notify({ title: "Herdr Explorer", body: "Add the explorer block to panel-body", level: "error" }); return; }
+    setShared("explorer.link", { id: this.newId(), at: Date.now(), machine: p.machine ?? null, path: joinPath(p.root, p.path) });
+    for (const [command, args] of reveal) run(command, args);
+    close();
   }
 
   // A click on a file row or a macOS package row (local only, lib/bundles.js) under double_click_files or

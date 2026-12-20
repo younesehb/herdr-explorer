@@ -127,17 +127,31 @@ test("unsaved changes keep the open file", async () => {
   self.edit = null;
 });
 
-test("a click on an image opens it in a popup at the pointer, also without the panel", async () => {
+test("a click on an image opens it in a window at the pointer, also without the panel", async () => {
   reset("studio");
   const opened = [];
   globalThis.__impl.openOverlay = (spec) => { opened.push(spec); return "o1"; };
   assert.equal(await click("shots/pic.PNG:3"), "handled");
   host.layout = { id: "root", children: [] };
   assert.equal(await click("/tmp/y.svg", null, "/tmp/y.svg"), "handled");
-  assert.deepEqual(opened.map((o) => [o.kind, o.props]), [
-    ["popup", { view: "file", machine: "studio", root: "/home/u/one/shots", path: "pic.PNG", mode: "preview" }],
-    ["popup", { view: "file", machine: null, root: "/tmp", path: "y.svg", mode: "preview" }],
+  assert.deepEqual(opened.map((o) => [o.kind, o.key, o.at, o.props]), [
+    ["window", "explorer-image", "pointer", { view: "file", machine: "studio", root: "/home/u/one/shots", path: "pic.PNG", mode: "preview", link: true }],
+    ["window", "explorer-image", "pointer", { view: "file", machine: null, root: "/tmp", path: "y.svg", mode: "preview", link: true }],
   ]);
   assert.deepEqual(host.runs, [], "the panel stays as it is");
   assert.equal(host.shared["explorer.link"], undefined);
+});
+
+test("Show in Explorer in the image window shows the file in the panel and closes the window", async () => {
+  const self = await panel("studio");
+  const closed = [];
+  globalThis.__impl.props = () => ({ view: "file", machine: "studio", root: "/home/u/one/shots", path: "x.pdf", link: true });
+  try {
+    self.revealLink(() => closed.push(true));
+  } finally { globalThis.__impl.props = () => ({}); }
+  assert.deepEqual(closed, [true]);
+  assert.deepEqual(host.runs, [["layout.select", { stack: "panel-body", child: "explorer" }], ["layout.show", { id: "panel" }]]);
+  assert.deepEqual({ ...host.shared["explorer.link"], id: 0, at: 0 }, { id: 0, at: 0, machine: "studio", path: "/home/u/one/shots/x.pdf" });
+  self.pollLink(cx); await settle();
+  assert.equal(self.file, "shots/x.pdf");
 });
