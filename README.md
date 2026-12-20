@@ -1,21 +1,31 @@
-# Herdr Explorer
+<p align="center"><img src="docs/logo.svg" alt="Herdr Explorer logo" width="96"></p>
+
+<h1 align="center">Herdr Explorer</h1>
+
+<p align="center"><b>The file explorer for the <a href="https://herdr.dev">Herdr app</a>, on your Mac and on every machine you reach over SSH.</b></p>
+
+<p align="center">
+  <img alt="Herdr mod" src="https://img.shields.io/badge/Herdr-mod-5aa9f5">
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-SSH%20machines%20on%20Linux%20or%20macOS-1c2633">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
+</p>
 
 ![Herdr Explorer: the file panel for Herdr, local and remote](preview.png)
 
-**A file panel for the [Herdr app](https://herdr.dev) that works the same on your Mac and on every machine you reach over SSH.**
+## Highlights
 
-- **Follows your terminal:** the tree shows the folder of the focused terminal, local or remote.
-- **Previews almost anything:** Markdown with Mermaid diagrams, PDF, code, HTML and images, also in full screen.
-- **Edits in place:** quick fixes right in the panel, or one click to your editor.
-- **Two trees:** your terminal's folder on top, This Mac below.
-- **Moves files between your Mac and your machines:** upload, download, copy and move, also from one SSH machine to another.
-- **Quiet on SSH machines:** no commands sent while you just look.
+| | |
+|---|---|
+| **Cmd+click to see it** | Cmd+click an image path in any terminal, even on a remote machine: it pops up in a window right where you clicked. PDF, Markdown and HTML open in the panel. |
+| **Follows your terminal** | `cd` in the terminal, the tree follows, locally and over SSH. |
+| **Favorites** | Star the folders and files you keep coming back to, one list per machine. |
+| **Go to Path** | Type, paste or fuzzy-search any path below the shown folder. |
+| **Previews almost anything** | Markdown with Mermaid diagrams, PDF, code, HTML and images, also in full screen. |
+| **Edit in place** | Quick fixes right in the panel, or one click to VS Code, Cursor, Zed or vi in a split. |
+| **Two trees** | A machine above, This Mac below: upload, download, copy and move between them. |
+| **Quiet on SSH machines** | No commands sent while you just look. |
 
-<br>
-
-<p align="center"><a href="https://buymeacoffee.com/younesehb"><img src="screenshots/bmc-button.png" alt="Buy me a coffee" height="64"></a></p>
-
-<br>
+<p align="center"><a href="https://buymeacoffee.com/younesehb"><img src="screenshots/bmc-button.png" alt="Buy me a coffee" height="56"></a></p>
 
 ## Install
 
@@ -27,7 +37,7 @@ Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/younes
 
 Then click `Herdr Explorer` in the tab bar.
 
-- **Needs** Herdr on macOS. SSH machines can run Linux or macOS.
+- **Needs** the Herdr app on macOS (0.1.17 or later for Cmd+click in terminals). SSH machines can run Linux or macOS.
 - **Update:** the gear turns gold when a new release is out; Settings shows what to ask your agent.
 - **By hand, removing, requirements:** see the [guide](docs/GUIDE.md#install).
 
@@ -36,7 +46,7 @@ Then click `Herdr Explorer` in the tab bar.
 ### Browse
 
 - **Your terminal's folder:** `cd` in the terminal, and the tree follows.
-- **Location line:** where you are, Go to `/`, Up one level, Go to Path… (type or paste any path) and one click back to the terminal's folder.
+- **Location line:** where you are, Go to `/`, Up one level, Go to Path… (type or paste any path), your Favorites and one click back to the terminal's folder.
 - **Sizes and git marks:** file sizes next to each name, Calculate Size for folders, `M` `A` `U` `D` from git.
 - **Always current:** follows file system events on this Mac, no polling.
 
@@ -82,12 +92,25 @@ Then click `Herdr Explorer` in the tab bar.
 
 ![Go to Path searching for src below the shown folder](screenshots/goto.png)
 
+### Cmd+click in the terminal
+
+- **Images pop up where you click:** Cmd+click a `.png`, `.jpg`, `.gif`, `.webp`, `.svg` or `.ico` path that an agent or a command printed, and it shows in a window over the terminal, sized to the image.
+- **Works on remote machines:** the file comes from the machine the terminal runs on, where the system app could never reach it.
+- **Drag it, size it:** move the window by its header, make it smaller or bigger with **−** and **+**; it opens where you left it, and the next image replaces the shown one.
+- **Show in Explorer** jumps to the file in the panel; Esc closes the window.
+- **PDF, Markdown and HTML** open in the panel; paths with `:line:column`, `~/…` and `file://` work as they are.
+
+### Favorites
+
+- **Add to Favorites** in the right-click menu of a file or folder, or for the shown folder in the free area.
+- **The star** in the location line lists the favorites of that machine: a folder opens as the root, a file opens in its folder.
+- **Per machine,** kept across restarts; **×** removes one.
+
 ### Preview
 
 - **Markdown** with Mermaid diagrams.
 - **PDF** page by page, in full screen also as a two page spread, zoom 50–300 %.
 - **Safe:** remote content inside documents is never loaded.
-- **Cmd+click** an image, PDF, Markdown or HTML path in a terminal, also on a remote machine, to see it here (Herdr app 0.1.17 or later).
 
 ![Markdown with a Mermaid diagram next to a PDF](screenshots/preview.png)
 
