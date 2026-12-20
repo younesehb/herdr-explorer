@@ -7,6 +7,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
   <img alt="Herdr mod" src="https://img.shields.io/badge/Herdr-mod-5aa9f5">
+  <a href="https://buymeacoffee.com/younesehb"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=black"></a>
 </p>
 
 ![Herdr Explorer: Cmd+click an image path in the terminal and it pops up right there](preview.png)
@@ -39,7 +40,9 @@ Herdr Explorer started from [Filer Pro](https://github.com/Srv-02/herdr-filerpro
 
 ## Support
 
-If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/younesehb).
+If it saves you time, you can buy me a coffee:
+
+<a href="https://buymeacoffee.com/younesehb"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a>
 
 ## License
 
