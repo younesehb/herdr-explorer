@@ -5,7 +5,7 @@
 # window takes on launch is macOS's own. Needs: macOS, Herdr.app, Microsoft Edge, node, zip, sips. Usage: scripts/screenshots/shoot.sh
 # CROP_ONLY=1 skips the instance and re-crops and renders from the raw shots in tmp/shots-raw.
 # Usage: shoot.sh [card ...]   (preview formats browse editors extract edit-terminal pdf-fullscreen settings show-as-root select
-#                              goto machine folder-actions transfers hero showcase; none = all)
+#                              goto machine folder-actions transfers hero showcase fuzzy; none = all)
 # machine, folder-actions, transfers and hero need DEMO_MACHINE=<ssh target> (a Linux or macOS host you reach with ssh): it shows as "devbox",
 # with the demo project in /tmp/acme-app there (see demo-instance.sh machine). Without it, both cards are skipped.
 # The crop boxes below are raw pixels of the default window (1280 x 820 points at 2x, panel 446 points wide, app zoom 1).
@@ -87,6 +87,14 @@ if w showcase; then
   # at scale 0.8 (one − step) the window leaves the tree readable
   cmd '"op":"imagewin","root":"'"$DEMO"'/assets","file":"hero.png",'"$(at 236 262)"',"width":544,"height":362,"scale":0.8' 8
   shot showcase
+  closeall
+fi
+
+# fuzzy (screenshots/fuzzy.png): Go to Path with two fuzzy words, "src ts" lists the TypeScript files below src.
+if w fuzzy; then
+  settled
+  cmd '"op":"goto","value":"src ts"' 6
+  shot fuzzy
   closeall
 fi
 
@@ -192,6 +200,19 @@ inst quit
 echo "shots done, instance closed"
 fi
 
+# Whole-window cards (showcase, fuzzy): no crop boxes, so they render at any window size.
+WC="$S/cards"
+if w showcase && [ -f "$RAW/showcase.png" ]; then
+  cp "$RAW/showcase.png" "$WC/showcase-window.png"
+  "$S/render.sh" "$WC/showcase.html" "$ROOT/preview.png" 1200 900 > /dev/null
+fi
+if w fuzzy && [ -f "$RAW/fuzzy.png" ]; then
+  cp "$RAW/fuzzy.png" "$WC/fuzzy-window.png"
+  "$S/render.sh" "$WC/fuzzy.html" "$ROOT/screenshots/fuzzy.png" 1200 900 > /dev/null
+fi
+rest="$(printf '%s\n' $ONLY | grep -v -x -e showcase -e fuzzy || true)"
+if [ -n "$ONLY" ] && [ -z "$rest" ]; then echo "rendered the whole-window cards"; exit 0; fi
+
 # Crop (raw pixels of the default window: 2560 x 1640)
 C="$S/cards"
 first="$(ls "$RAW"/*.png | head -1)"
@@ -255,9 +276,5 @@ fi
 if w transfers && [ -f "$RAW/transfers-tree.png" ]; then
   panel transfers-tree transfers-tree; box transfers-dialog 580 840 880 480 transfers-dialog
   "$R" "$C/transfers.html" "$ROOT/screenshots/transfers.png" 880 792 > /dev/null
-fi
-if w showcase && [ -f "$RAW/showcase.png" ]; then
-  cp "$RAW/showcase.png" "$C/showcase-window.png"
-  "$R" "$C/showcase.html" "$ROOT/preview.png" 1200 900 > /dev/null
 fi
 echo "rendered into screenshots/. Look at every image before you commit it: no user name, no path outside ~/acme-app."

@@ -21,6 +21,8 @@
 - **Edit:** quick fixes in the panel, or open in VS Code, Cursor, Zed or vi.
 - **Transfers:** upload, download, copy and move between your Mac and your machines.
 
+![Fuzzy search in Go to Path: "src ts" lists the TypeScript files below src](screenshots/fuzzy.png)
+
 ## Install
 
 Ask your agent in Herdr:
