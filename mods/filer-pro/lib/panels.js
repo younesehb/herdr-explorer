@@ -25,20 +25,28 @@ function find(node, id) {
   return null;
 }
 
+// The panel block of mod `id` in panel-body: the block with that id, else one that shows the mod under another id
+// (Filer Pro put in the Files slot: { "id": "files", "content": { "mod": "filer-pro" } }).
+function panelBlock(body, id) {
+  return find(body, id) ?? (body?.children ?? []).find((c) => c.content?.mod === id) ?? null;
+}
+
 // Is the panel block `id` on screen? panel-body is a stack (one panel at a time) or a column (each panel toggled).
 export function panelShown(root, id) {
   const panel = find(root, "panel"), body = find(root, "panel-body");
-  if (!panel || !body || panel.hidden) return false;
-  if (body.type === "stack") return body.active === id && find(body, id) !== null;
-  return (body.children ?? []).some((c) => c.id === id && !c.hidden);
+  const block = panelBlock(body, id);
+  if (!panel || !block || panel.hidden) return false;
+  if (body.type === "stack") return body.active === block.id;
+  return (body.children ?? []).some((c) => c.id === block.id && !c.hidden);
 }
 
 // The layout commands that put the panel block `id` on screen (a clicked file link, link.js); null when the layout
 // has no such block in panel-body. Pure: the caller runs them.
 export function revealCommands(root, id) {
   const panel = find(root, "panel"), body = find(root, "panel-body");
-  if (!panel || !body || !find(body, id)) return null;
+  const block = panelBlock(body, id);
+  if (!panel || !block) return null;
   const show = [["layout.show", { id: "panel" }]];
-  if (body.type === "stack") return [["layout.select", { stack: "panel-body", child: id }], ...show];
-  return [...(body.children ?? []).filter((c) => c.id === id && c.hidden).map((c) => ["layout.show", { id: c.id }]), ...show];
+  if (body.type === "stack") return [["layout.select", { stack: "panel-body", child: block.id }], ...show];
+  return [...(body.children ?? []).filter((c) => c.id === block.id && c.hidden).map((c) => ["layout.show", { id: c.id }]), ...show];
 }
