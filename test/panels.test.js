@@ -78,3 +78,18 @@ test("withoutLegacy: does not mutate the input and accepts a custom id", () => {
 test("withoutLegacy: a non-array value is returned unchanged", () => {
   assert.equal(withoutLegacy(null, cleanRoot), null);
 });
+
+import { revealCommands } from "../mods/filer-pro/lib/panels.js";
+
+// Filer Pro put in the Files slot: the block keeps the id "files" and shows the filer-pro mod.
+const slot = (extra = {}) => ({ id: "files", content: { mod: "filer-pro" }, ...extra });
+test("a filer-pro block under another id counts as the panel", () => {
+  assert.equal(panelShown(stack("files", [slot(), { id: "changes" }]), "filer-pro"), true);
+  assert.equal(panelShown(stack("changes", [slot(), { id: "changes" }]), "filer-pro"), false);
+  assert.equal(panelShown(column([slot()]), "filer-pro"), true);
+  assert.deepEqual(revealCommands(stack("changes", [slot(), { id: "changes" }]), "filer-pro"),
+    [["layout.select", { stack: "panel-body", child: "files" }], ["layout.show", { id: "panel" }]]);
+  assert.deepEqual(revealCommands(column([slot({ hidden: true })]), "filer-pro"),
+    [["layout.show", { id: "files" }], ["layout.show", { id: "panel" }]]);
+  assert.equal(revealCommands(stack("files", [{ id: "files", content: { mod: "files" } }]), "filer-pro"), null);
+});
