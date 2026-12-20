@@ -14,6 +14,7 @@ import { BASE } from "../lib/icons.js";
 
 export const CONFIG_PATH = "~/.config/herdr-app/explorer.json";
 export { GITHUB_URL, UPDATE_PROMPT };
+export const COFFEE_URL = "https://buymeacoffee.com/younesehb";
 export const EDITORS_DOC_URL = `${GITHUB_URL}/blob/main/docs/GUIDE.md#editors`;
 export const SVG_WARNING = "A specially prepared SVG image can load content from the internet, slip in code, or grow so large that Herdr Explorer freezes. With the check off, you open SVG files at your own risk.";
 export const FIX_FIELDS = "Check the fields marked in red.";
@@ -369,7 +370,8 @@ function body(t, state, handlers, stored) {
   }
   items.push(h_flex().id("explorer-settings-footer").gap(18).pt(26).pb(6).items_center().flex_wrap()
     .child(div().flex_1().text_size(12.5).text_color(t.muted).child("Herdr Explorer is free and open source."))
-    .child(link(t, "explorer-settings-github", "GitHub", "github", GITHUB_URL)));
+    .child(link(t, "explorer-settings-github", "GitHub", "github", GITHUB_URL))
+    .child(link(t, "explorer-settings-coffee", "Buy me a coffee", "coffee", COFFEE_URL)));
   return items;
 }
 
